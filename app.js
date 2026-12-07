@@ -19,7 +19,8 @@ const elements = Object.fromEntries([
   "report-image", "report-image-status", "report-metrics", "report-save", "report-history", "report-new", "history-content",
   "report-risk-level", "eye-roi-metrics", "report-summary", "feature-sclera", "feature-redness", "feature-pupil", "feature-iris-rim",
   "feature-sclera-status", "feature-redness-status", "feature-pupil-status", "feature-iris-rim-status",
-  "dataset-input", "dataset-status", "dataset-results",
+  "report-download", "report-share",
+  "dataset-input", "dataset-status", "dataset-results", "dataset-export",
   "history-refresh", "auth-dialog", "auth-form", "auth-close",
   "login-tab", "register-tab", "auth-title", "auth-intro", "auth-submit",
   "auth-error", "name-field", "display-name", "email", "password",
@@ -33,6 +34,7 @@ let currentEyeFeatures = null;
 let currentCalibration = null;
 let currentReportImageUrl = null;
 let triageAllowsCapture = false;
+let datasetExportRows = [];
 let imageSelectionId = 0;
 let cameraStream = null;
 let eyeTrackerWorker = null;
@@ -483,6 +485,27 @@ function metricMarkup(metrics) {
     ["平均 B", metrics.blue],
     ["平均亮度", metrics.luminance]
   ].map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join("");
+}
+
+function downloadBlob(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function csvCell(value) {
+  const text = String(value ?? "");
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function downloadCsv(fileName, headers, rows) {
+  const csv = [headers, ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+  downloadBlob(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }), fileName);
 }
 
 function getRiskAssessment(metrics, eyeFeatures) {
@@ -1662,6 +1685,7 @@ function datasetResultMarkup({ files, classes, foundClassCount, metadataSummary,
 
 async function validateDataset(fileList) {
   const scanId = ++datasetScanId;
+  datasetExportRows = [];
   const allFiles = [...fileList];
   const imageEntries = allFiles.map(datasetFileRecord).filter(Boolean);
   const images = imageEntries.filter((image) => DATASET_IMAGE_EXTENSIONS.has(image.extension));
@@ -1740,11 +1764,22 @@ async function validateDataset(fileList) {
     const metadataPath = `${image.disease}/${image.relativePath}`.toLowerCase();
     const basename = image.relativePath.split("/").pop().toLowerCase();
     const metadataRecord = metadataByPath.get(metadataPath) || (metadataByName.get(basename)?.length === 1 ? metadataByName.get(basename)[0] : null);
+    let width = "";
+    let height = "";
+    let colorMode = "";
+    let sha256 = "";
+    let patientId = metadataRecord?.patient_id?.trim() || "";
+    let modality = metadataRecord?.modality?.trim() || "";
+    let label = metadataRecord?.label?.trim() || "";
     if (hasMetadata && !metadataRecord) metadataMissingRows += 1;
     const hasLabel = labelsByKey.has(`${image.disease.toLowerCase()}/${datasetStem(image.relativePath)}`) || Boolean(metadataRecord?.label);
+    if (hasLabel && !label) label = "有標籤檔";
     if (hasLabel) labeledCount += 1;
     try {
       const details = await inspectDatasetImage(image.file, image.extension);
+      width = String(details.width);
+      height = String(details.height);
+      colorMode = details.mode;
       const size = `${details.width}×${details.height}`;
       dimensions.set(size, (dimensions.get(size) || 0) + 1);
       const modality = metadataRecord?.modality.trim() || "未分類";
@@ -1760,6 +1795,7 @@ async function validateDataset(fileList) {
     if (image.file.size <= DATASET_HASH_LIMIT) {
       try {
         const hash = await hashDatasetFile(image.file);
+        sha256 = hash;
         if (!hashGroups.has(hash)) hashGroups.set(hash, []);
         hashGroups.get(hash).push(image.path);
       } catch {
@@ -1767,15 +1803,26 @@ async function validateDataset(fileList) {
       }
     } else hashSkipped += 1;
     if (metadataRecord) {
-      const patientId = metadataRecord.patient_id.trim();
       if (patientId) {
         if (!patientImages.has(patientId)) patientImages.set(patientId, new Set());
         patientImages.get(patientId).add(image.path);
       } else metadataMissingPatients += 1;
-      const modality = metadataRecord.modality.trim();
       if (modality) modalityCounts.set(modality, (modalityCounts.get(modality) || 0) + 1);
       else metadataMissingModalities += 1;
     }
+    datasetExportRows.push([
+      image.path,
+      image.disease,
+      image.relativePath.split("/").pop(),
+      image.extension.toUpperCase(),
+      width,
+      height,
+      colorMode,
+      sha256,
+      patientId,
+      modality,
+      label
+    ]);
     elements.datasetStatus.textContent = `正在檢查影像 ${index + 1}/${images.length}…`;
   }
   if (scanId !== datasetScanId) return;
@@ -1808,6 +1855,63 @@ async function validateDataset(fileList) {
   }) + (results.length ? `<ul class="dataset-warnings">${results.map((result) => `<li>${escapeHtml(result)}</li>`).join("")}</ul>` : "");
   elements.datasetResults.hidden = false;
   elements.datasetStatus.textContent = `檢查完成：${images.length} 張影像、${labels.length} 個標籤檔。資料只在此瀏覽器處理。`;
+  elements.datasetExport.hidden = datasetExportRows.length === 0;
+}
+
+function getCurrentReportText() {
+  if (!currentImage || !currentMetrics) return "";
+  const eyeLines = [
+    `黃疸／鞏膜色澤：${elements.featureSclera.textContent}`,
+    `眼表泛紅：${elements.featureRedness.textContent}`,
+    `瞳孔中心亮度：${elements.featurePupil.textContent}`,
+    `虹膜周邊色澤：${elements.featureIrisRim.textContent}`
+  ];
+  return [
+    "ColorSafe EYE-AI 影像紀錄",
+    `影像：${currentImage.name}`,
+    `平均 R：${currentMetrics.red}`,
+    `平均 G：${currentMetrics.green}`,
+    `平均 B：${currentMetrics.blue}`,
+    `平均亮度：${currentMetrics.luminance}`,
+    ...eyeLines,
+    "",
+    "此結果為影像量測，不是疾病診斷或風險篩檢。",
+    "若有持續眼紅、眼痛、視力變化或嚴重症狀，請諮詢眼科專業人員。"
+  ].join("\n");
+}
+
+function downloadReport() {
+  if (!currentImage || !currentMetrics) {
+    showToast("請先完成影像分析，再下載報告。");
+    return;
+  }
+  const text = getCurrentReportText();
+  const html = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>ColorSafe 影像報告</title><style>body{font-family:"Microsoft JhengHei",sans-serif;max-width:760px;margin:32px auto;color:#172a26;padding:0 24px}h1{font-size:28px}pre{white-space:pre-wrap;line-height:1.8;padding:18px;border:1px solid #dfe5df;background:#f6f7f3}p{color:#52635b}</style></head><body><h1>ColorSafe EYE-AI 影像報告</h1><pre>${escapeHtml(text)}</pre><p>此報告僅供影像紀錄與就醫溝通參考，不是醫療診斷。</p></body></html>`;
+  downloadBlob(new Blob([html], { type: "text/html;charset=utf-8" }), `colorsafe-report-${new Date().toISOString().slice(0, 10)}.html`);
+  showToast("影像報告已下載。");
+}
+
+async function shareReport() {
+  if (!currentImage || !currentMetrics) {
+    showToast("請先完成影像分析，再分享紀錄。");
+    return;
+  }
+  const text = getCurrentReportText();
+  const shareData = { title: "ColorSafe EYE-AI 影像紀錄", text };
+  try {
+    if (navigator.share) {
+      const file = new File([currentImage.blob], currentImage.name || "eye-image.jpg", { type: currentImage.type || "image/jpeg" });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) shareData.files = [file];
+      await navigator.share(shareData);
+    } else if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      showToast("紀錄文字已複製，可貼到訊息或郵件中。");
+    } else {
+      showToast("目前瀏覽器不支援分享功能。");
+    }
+  } catch (error) {
+    if (error?.name !== "AbortError") showToast("無法分享紀錄，請改用下載報告。");
+  }
 }
 
 function bindEvents() {
@@ -1825,6 +1929,8 @@ function bindEvents() {
   elements.triageClinicLink.addEventListener("click", openNearbyEyeClinicMap);
   elements.datasetInput.addEventListener("change", () => {
     elements.datasetResults.hidden = true;
+    elements.datasetExport.hidden = true;
+    datasetExportRows = [];
     const files = elements.datasetInput.files;
     if (!files?.length) {
       datasetScanId += 1;
@@ -1836,6 +1942,18 @@ function bindEvents() {
       elements.datasetStatus.textContent = `檢查失敗：${error.message}`;
       elements.datasetResults.hidden = true;
     });
+  });
+  elements.datasetExport.addEventListener("click", () => {
+    if (!datasetExportRows.length) {
+      showToast("請先完成資料夾檢查。");
+      return;
+    }
+    downloadCsv(
+      `colorsafe-dataset-check-${new Date().toISOString().slice(0, 10)}.csv`,
+      ["檔案路徑", "疾病資料夾", "檔案名稱", "格式", "寬度", "高度", "色彩模式", "SHA-256", "病人編號", "影像類型", "標籤"],
+      datasetExportRows
+    );
+    showToast("資料集檔案檢查表已下載。");
   });
   elements.authClose.addEventListener("click", () => elements.authDialog.close());
   elements.authDialog.addEventListener("click", (event) => {
@@ -1867,6 +1985,8 @@ function bindEvents() {
   elements.removeImage.addEventListener("click", clearSelectedImage);
   elements.saveRecord.addEventListener("click", saveRecord);
   elements.reportSave.addEventListener("click", saveRecord);
+  elements.reportDownload.addEventListener("click", downloadReport);
+  elements.reportShare.addEventListener("click", shareReport);
   elements.reportHistory.addEventListener("click", () => {
     window.location.hash = "history";
   });

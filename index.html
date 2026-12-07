@@ -287,6 +287,8 @@
 
           <div class="report-actions">
             <button class="button button-dark" id="report-save" type="button">儲存影像紀錄</button>
+            <button class="button button-outline" id="report-download" type="button">下載報告</button>
+            <button class="button button-outline" id="report-share" type="button">分享紀錄</button>
             <button class="button button-outline" id="report-history" type="button">查看歷史紀錄</button>
             <button class="button button-outline" id="report-new" type="button">重新檢測</button>
           </div>
@@ -322,6 +324,7 @@
         <p class="dataset-format-note">建議每個疾病資料夾包含 Images/ 與 Labels/。TIFF、PNG、JPEG 會檢查影像模式與尺寸；以 SHA-256 比對完全相同的影像檔案。Metadata/metadata.csv 可使用欄位 image_filename、patient_id、modality、label。</p>
         <p class="dataset-status" id="dataset-status" role="status" aria-live="polite">尚未選取資料夾。</p>
         <div class="dataset-results" id="dataset-results" hidden></div>
+        <button class="button button-outline dataset-export-button" id="dataset-export" type="button" hidden>下載 CSV 檔案檢查表</button>
         <p class="dataset-disclaimer">檢查結果僅協助整理資料，不代表標籤正確或資料適合訓練。相同病人的多張影像不是檔案重複；本工具會依中繼資料列出重複病人，以提醒訓練、驗證與測試資料需以病人為單位切分。顯微鏡影像與一般眼部照片應依 modality 分開整理；不會用影像判定疾病。</p>
         <a class="dataset-source" href="https://escrs.org/special-interest-groups/digital-health/current-datasets" target="_blank" rel="noreferrer">ESCRS Current Datasets 官方入口 ↗</a>
       </section>
