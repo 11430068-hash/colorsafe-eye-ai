@@ -16,6 +16,7 @@
         <span><strong>COLORSAFE</strong><small>EYE-AI</small></span>
       </a>
       <nav class="main-nav" aria-label="主要導覽">
+        <a href="#top" data-page-link="top">首頁</a>
         <a href="#workflow">檢測流程</a>
         <a href="#triage">檢測前確認</a>
         <a href="#calibration">校色準備</a>
@@ -30,7 +31,7 @@
     </header>
 
     <main id="top">
-      <section class="hero section-wrap">
+      <section class="hero section-wrap" data-page="top">
         <div class="hero-copy">
           <h1>ColorSafe EYE-AI</h1>
           <p class="hero-text">眼部影像紀錄與個人觀察工具，讓你在日常中保留拍攝條件、色彩資訊與歷史紀錄。</p>
@@ -56,14 +57,14 @@
         </div>
       </section>
 
-      <section class="stats-strip section-wrap" aria-label="系統特色">
+      <section class="stats-strip section-wrap" data-page="top" aria-label="系統特色">
         <div><span class="stat-number">01</span><span>了解拍攝環境</span></div>
         <div><span class="stat-number">02</span><span>記錄影像量測</span></div>
         <div><span class="stat-number">03</span><span>保存個人歷史</span></div>
         <p>資料僅儲存在目前瀏覽器</p>
       </section>
 
-      <section class="workflow-section" id="workflow">
+      <section class="workflow-section" id="workflow" data-page="workflow">
         <div class="section-wrap">
           <div class="section-heading heading-light">
             <p class="eyebrow">拍攝流程</p>
@@ -114,7 +115,7 @@
         </div>
       </section>
 
-      <section class="features-section section-wrap">
+      <section class="features-section section-wrap" data-page="workflow">
         <div class="feature-intro">
           <p class="eyebrow">影像資料</p>
           <h2>記錄的影像資訊</h2>
@@ -127,13 +128,13 @@
         </div>
       </section>
 
-      <section class="notice-band section-wrap" id="health-advice">
+      <section class="notice-band section-wrap" id="health-advice" data-page="workflow">
         <div class="notice-icon" aria-hidden="true">i</div>
         <div class="notice-copy"><strong>重要健康提醒</strong><p>這不是醫療器材，也不是眼部疾病篩檢或診斷工具。若有眼痛、明顯視力變化、外傷或持續不適，請尋求眼科專業評估；突發視力喪失或嚴重疼痛請儘速就醫。</p></div>
         <button class="button button-outline clinic-map-button" id="clinic-map-link" type="button">搜尋附近眼科診所與路線 ↗</button>
       </section>
 
-      <section class="triage-section" id="triage">
+      <section class="triage-section" id="triage" data-page="triage">
         <div class="section-wrap triage-content">
           <h2>檢測前確認</h2>
           <p class="triage-intro">請回答三個簡短問題，再繼續影像紀錄。</p>
@@ -161,7 +162,7 @@
         </div>
       </section>
 
-      <section class="calibration-section" id="calibration">
+      <section class="calibration-section" id="calibration" data-page="calibration">
         <div class="section-wrap calibration-content">
           <p class="eyebrow">校色準備</p>
           <h2>校色準備</h2>
@@ -192,7 +193,7 @@
         </div>
       </section>
 
-      <section class="screening-section" id="screening">
+      <section class="screening-section" id="screening" data-page="screening">
         <div class="section-wrap screening-layout">
           <div class="screening-copy">
             <p class="eyebrow">影像紀錄</p>
@@ -235,7 +236,7 @@
         </div>
       </section>
 
-      <section class="report-section" id="report" hidden>
+      <section class="report-section" id="report" data-page="screening" hidden>
         <div class="report-header">
           <div><p class="eyebrow">IMAGE REVIEW</p><h2>眼部影像結果</h2></div>
           <div class="report-level" aria-live="polite">
@@ -293,7 +294,7 @@
         </div>
       </section>
 
-      <section class="history-section section-wrap" id="history">
+      <section class="history-section section-wrap" id="history" data-page="history">
         <div class="history-heading">
           <div><h2>影像歷史</h2><p>只有登入中的本機帳號可以查看這些紀錄。</p></div>
           <button class="button button-outline button-small" id="history-refresh" type="button">重新整理 ↻</button>
@@ -307,7 +308,7 @@
         </div>
       </section>
 
-      <section class="dataset-section section-wrap" id="dataset">
+      <section class="dataset-section section-wrap" id="dataset" data-page="dataset">
         <div class="dataset-heading">
           <div>
             <p class="eyebrow">資料集檢查</p>

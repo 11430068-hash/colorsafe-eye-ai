@@ -275,7 +275,7 @@ function updateTriageStatus() {
 function ensureTriageAllowsCapture() {
   updateTriageStatus();
   if (triageAllowsCapture) return true;
-  document.getElementById("triage").scrollIntoView({ behavior: "smooth", block: "center" });
+  window.location.hash = "triage";
   elements.triageStatus.focus?.();
   return false;
 }
@@ -1034,6 +1034,7 @@ async function selectImage(file) {
     elements.reportMetrics.innerHTML = metricMarkup(metrics);
     updateReportRiskLevel(metrics, eyeFeatures);
     elements.report.hidden = false;
+    elements.report.dataset.reportVisible = "true";
     elements.report.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (error) {
     showUploadError(error.message || "影像處理失敗，請重試。");
@@ -1325,6 +1326,7 @@ function clearSelectedImage() {
   elements.uploadZone.hidden = false;
   elements.measurementPreview.hidden = true;
   elements.report.hidden = true;
+  elements.report.dataset.reportVisible = "false";
   elements.saveRecord.disabled = true;
   showUploadError("");
 }
@@ -1831,7 +1833,7 @@ function bindEvents() {
   updateTriageStatus();
   elements.triageContinue.addEventListener("click", () => {
     if (!ensureTriageAllowsCapture()) return;
-    document.getElementById("screening").scrollIntoView({ behavior: "smooth", block: "start" });
+    window.location.hash = "screening";
   });
   elements.calibrationOpenCamera.addEventListener("click", openCamera);
   elements.imageInput.addEventListener("change", () => selectImage(elements.imageInput.files?.[0]));
@@ -1849,11 +1851,11 @@ function bindEvents() {
   elements.saveRecord.addEventListener("click", saveRecord);
   elements.reportSave.addEventListener("click", saveRecord);
   elements.reportHistory.addEventListener("click", () => {
-    elements.historyContent.scrollIntoView({ behavior: "smooth", block: "start" });
+    window.location.hash = "history";
   });
   elements.reportNew.addEventListener("click", () => {
     clearSelectedImage();
-    document.getElementById("screening").scrollIntoView({ behavior: "smooth" });
+    window.location.hash = "screening";
   });
   elements.historyContent.addEventListener("click", handleHistoryAction);
   elements.detailClose.addEventListener("click", () => elements.detailDialog.close());
@@ -1872,10 +1874,51 @@ function bindEvents() {
   });
 }
 
+function setupTabbedPages() {
+  const validPages = new Set(["top", "workflow", "triage", "calibration", "screening", "history", "dataset"]);
+
+  function showPage(page) {
+    const route = validPages.has(page) ? page : "top";
+    document.querySelectorAll("[data-page]").forEach((section) => {
+      if (section.id === "report") {
+        section.hidden = route !== "screening" || section.dataset.reportVisible !== "true";
+        return;
+      }
+      section.hidden = section.dataset.page !== route;
+    });
+
+    document.querySelectorAll(".main-nav a").forEach((link) => {
+      const linkPage = (link.getAttribute("href") || "").replace("#", "") || "top";
+      link.classList.toggle("active", linkPage === route);
+      if (linkPage === route) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  showPage((window.location.hash || "#top").slice(1));
+
+  window.addEventListener("hashchange", () => {
+    showPage((window.location.hash || "#top").slice(1));
+  });
+
+  document.querySelectorAll('a[href^="#"]').forEach((link) => {
+    link.addEventListener("click", (event) => {
+      const target = (link.getAttribute("href") || "").slice(1);
+      if (!validPages.has(target) && target !== "report") return;
+      event.preventDefault();
+      if (window.location.hash === `#${target}`) showPage(target);
+      else window.location.hash = target;
+    });
+  });
+}
+
 async function initialize() {
   try {
     if (!("indexedDB" in window)) throw new Error("此瀏覽器不支援 IndexedDB，無法安全保存本機紀錄。");
     db = await openDatabase();
+    setupTabbedPages();
     bindEvents();
     renderAccount();
   } catch (error) {
