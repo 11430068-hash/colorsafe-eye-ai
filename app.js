@@ -1156,11 +1156,25 @@ function mapVideoBoundsToView(bounds, videoWidth, videoHeight, viewWidth, viewHe
 function positionEyeGuide(guide, bounds) {
   const view = elements.cameraView.getBoundingClientRect();
   const video = elements.cameraVideo;
-  const mappedBounds = mapVideoBoundsToView(bounds, video.videoWidth, video.videoHeight, view.width, view.height);
-  guide.style.left = `${mappedBounds.left * 100}%`;
-  guide.style.top = `${mappedBounds.top * 100}%`;
-  guide.style.width = `${mappedBounds.width * 100}%`;
-  guide.style.height = `${mappedBounds.height * 100}%`;
+  if (!bounds?.iris) return;
+
+  const scale = Math.min(view.width / video.videoWidth, view.height / video.videoHeight);
+  const renderedWidth = video.videoWidth * scale;
+  const renderedHeight = video.videoHeight * scale;
+  const offsetX = (view.width - renderedWidth) / 2;
+  const offsetY = (view.height - renderedHeight) / 2;
+
+  const irisWidth = (bounds.irisBounds?.width || bounds.width * .32) * renderedWidth;
+  const irisHeight = (bounds.irisBounds?.height || bounds.height * .32) * renderedHeight;
+  const guideWidth = Math.max(54, Math.min(view.width * .12, irisWidth * 2.1));
+  const guideHeight = Math.max(38, Math.min(view.height * .12, irisHeight * 2.1));
+  const centerX = offsetX + bounds.iris.x * renderedWidth;
+  const centerY = offsetY + bounds.iris.y * renderedHeight;
+
+  guide.style.left = `${((centerX - guideWidth / 2) / view.width) * 100}%`;
+  guide.style.top = `${((centerY - guideHeight / 2) / view.height) * 100}%`;
+  guide.style.width = `${(guideWidth / view.width) * 100}%`;
+  guide.style.height = `${(guideHeight / view.height) * 100}%`;
   guide.hidden = false;
   guide.classList.add("detected");
 }
@@ -1173,8 +1187,11 @@ function updateEyeTracking(result) {
   elements.eyeStatus.classList.toggle("ready", eyesDetected);
 
   if (eyesDetected) {
-    positionEyeGuide(elements.eyeGuideLeft, result.eyes[0]);
-    positionEyeGuide(elements.eyeGuideRight, result.eyes[1]);
+    const orderedEyes = [...result.eyes].sort((a, b) =>
+      (a.iris?.x ?? a.left + a.width / 2) - (b.iris?.x ?? b.left + b.width / 2)
+    );
+    positionEyeGuide(elements.eyeGuideLeft, orderedEyes[0]);
+    positionEyeGuide(elements.eyeGuideRight, orderedEyes[1]);
     elements.eyeTrackingStatus.textContent = "已偵測到雙眼，可以拍攝。";
   } else {
     [elements.eyeGuideLeft, elements.eyeGuideRight].forEach((guide) => {
