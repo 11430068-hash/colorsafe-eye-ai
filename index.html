@@ -31,6 +31,46 @@
     </header>
 
     <main id="top">
+      <section class="terms-page section-wrap" id="terms" data-page="terms">
+        <div class="terms-content">
+          <h1>使用條款與照片授權</h1>
+          <p>首次使用前請閱讀並確認。這是本原型的使用與資料處理說明，不構成法律意見；正式公開使用前，應由負責單位依所在地法律檢視。</p>
+
+          <section>
+            <h2>照片與肖像權</h2>
+            <p>請只使用你本人拍攝且有權使用的照片。照片若包含他人可辨識的臉部或眼部影像，請在拍攝、保存、分享或提供作資料比對前，先取得當事人明確同意；涉及未成年人時，應由其法定代理人同意。不得使用違法取得或未經授權的照片。</p>
+            <p>照片可能包含可識別個人的臉部、眼部及健康相關資訊。請妥善保管裝置，分享前確認收件人與檔案內容。</p>
+          </section>
+
+          <section>
+            <h2>本機資料與未來資料庫</h2>
+            <p>目前網站沒有中央資料庫。影像、量測與歷史紀錄只保存在你目前瀏覽器的本機資料庫，不會由本網站上傳。清除瀏覽器資料可能導致紀錄永久刪除。</p>
+            <p>使用「附近眼科診所」功能時，網站會在你允許後讀取目前位置並開啟 Google 地圖；位置會隨地圖網址提供給 Google。拒絕定位時只會開啟一般診所搜尋。</p>
+            <p>資料庫比對功能尚未啟用。你可自願選擇是否有意願在未來功能上線後，另行同意提供你選擇的照片與量測資料供比對。現在的選擇只保存為本機偏好，不會授權或觸發任何上傳；功能上線前會再說明資料種類、用途、保存期間及撤回／刪除方式，並再次徵求同意。</p>
+            <p>未來資料庫比對的意願不代表轉讓照片的肖像權或著作權；實際使用範圍須以功能上線時另行提供並確認的同意內容為準。</p>
+          </section>
+
+          <section>
+            <h2>功能限制與健康提醒</h2>
+            <p>本工具是影像紀錄原型，不是醫療器材，也不提供疾病診斷、篩檢、排除疾病或臨床風險判定。色彩量測會受光線、相機、貼紙與拍攝方式影響，不能取代眼科檢查。若有眼痛、視力變化、外傷或持續不適，請尋求眼科專業評估；突發視力喪失或嚴重疼痛請儘速就醫。</p>
+          </section>
+
+          <fieldset class="terms-consent">
+            <legend>未來資料庫比對（自願選擇）</legend>
+            <label><input type="radio" name="future-database-consent" value="yes"> 我有意願在功能正式啟用、再次閱讀說明並確認後，提供我選擇的資料供資料庫比對。</label>
+            <label><input type="radio" name="future-database-consent" value="no" checked> 我不同意提供資料庫比對；只使用本機影像歷史與校色貼紙參考，結果不會與其他使用者的資料比較，且準確性受拍攝條件限制。</label>
+          </fieldset>
+
+          <label class="terms-required">
+            <input id="terms-accept" type="checkbox">
+            <span>我已閱讀並同意以上使用條款、照片使用責任與健康免責說明。</span>
+          </label>
+          <p class="terms-message" id="terms-message" role="status" aria-live="polite"></p>
+          <button class="button button-dark" id="terms-continue" type="button" disabled>同意並進入網站</button>
+          <p class="terms-version">條款版本：2026-12-08。再次進入網站時不需重複確認；條款有重大更新時會重新徵求同意。</p>
+        </div>
+      </section>
+
       <section class="hero section-wrap" data-page="top">
         <div class="hero-copy">
           <h1>ColorSafe EYE-AI</h1>
@@ -131,7 +171,6 @@
       <section class="notice-band section-wrap" id="health-advice" data-page="workflow">
         <div class="notice-icon" aria-hidden="true">i</div>
         <div class="notice-copy"><strong>重要健康提醒</strong><p>這不是醫療器材，也不是眼部疾病篩檢或診斷工具。若有眼痛、明顯視力變化、外傷或持續不適，請尋求眼科專業評估；突發視力喪失或嚴重疼痛請儘速就醫。</p></div>
-        <button class="button button-outline clinic-map-button" id="clinic-map-link" type="button">搜尋附近眼科診所與路線 ↗</button>
       </section>
 
       <section class="triage-section" id="triage" data-page="triage">
@@ -156,7 +195,6 @@
             </fieldset>
           </div>
           <p class="triage-status" id="triage-status" role="status" aria-live="polite" tabindex="-1"></p>
-          <button class="triage-clinic-link" id="triage-clinic-link" type="button" hidden>搜尋附近眼科診所與路線 ↗</button>
           <button class="button triage-button" id="triage-continue" type="button" disabled>前往影像紀錄 <span aria-hidden="true">→</span></button>
           <p class="triage-footnote">此預檢只提供拍攝前提醒，不作診斷。若有眼痛、視力變化或不確定是否適合拍攝，請諮詢眼科專業人員。</p>
         </div>
@@ -321,6 +359,10 @@
             <input id="dataset-input" class="visually-hidden" type="file" webkitdirectory directory multiple>
           </label>
         </div>
+        <div class="dataset-map">
+          <div><h3>附近眼科診所</h3><p>可使用目前位置開啟 Google 地圖路線；若未授予位置權限，將改為搜尋附近診所。</p></div>
+          <button class="button button-outline clinic-map-button" id="clinic-map-link" type="button">搜尋附近眼科診所與路線 ↗</button>
+        </div>
         <p class="dataset-format-note">建議每個疾病資料夾包含 Images/ 與 Labels/。TIFF、PNG、JPEG 會檢查影像模式與尺寸；以 SHA-256 比對完全相同的影像檔案。Metadata/metadata.csv 可使用欄位 image_filename、patient_id、modality、label。</p>
         <p class="dataset-status" id="dataset-status" role="status" aria-live="polite">尚未選取資料夾。</p>
         <div class="dataset-results" id="dataset-results" hidden></div>
@@ -332,7 +374,7 @@
 
     <footer class="site-footer">
       <a class="brand brand-footer" href="#top"><span class="brand-mark" aria-hidden="true"><span></span></span><span><strong>COLORSAFE</strong><small>EYE-AI</small></span></a>
-      <p>以影像紀錄支持日常照護。非醫療診斷工具。</p>
+      <p>以影像紀錄支持日常照護。非醫療診斷工具。 <a href="#terms">使用條款</a></p>
       <a href="#top">回到頂端 ↑</a>
       <small>© 2026 ColorSafe EYE-AI · 本機資料，不上傳</small>
     </footer>

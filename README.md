@@ -12,6 +12,8 @@ This is a static site with no build step. The root `render.yaml` configures a Re
 
 The site does not use a server-side database: accounts, images, and history remain in each visitor's browser and are not shared across devices.
 
+On first use, visitors must accept the terms and photo-use responsibilities. Participation in a future shared-database comparison is a separate, optional preference; recording interest does not upload data. No central database or upload feature is currently implemented. If one is added, users must receive updated details about the data, purpose, retention, withdrawal, and deletion process and confirm consent again. Users who decline can continue using local history and the RGBW sticker reference.
+
 ## Local dataset preparation
 
 The **資料集檢查** section accepts a selected dataset folder and checks it locally in the browser. Organize images and sidecar labels under disease folders as `Disease/Images/` and `Disease/Labels/`, with matching file names (for example, `case-001.jpg` and `case-001.json`). JPEG, PNG, and standard TIFF images are inspected for dimensions and channel/color mode; mixed dimensions are compared within each `modality` when metadata is available. Missing label pairs, unsupported formats, and byte-identical images are reported. Exact duplicate checks use SHA-256 and are skipped for files larger than 64 MB or when Web Crypto is unavailable.

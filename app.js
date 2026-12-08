@@ -3,6 +3,9 @@ const DB_VERSION = 1;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const ITERATIONS = 310000;
 const SESSION_KEY = "colorsafe-session";
+const TERMS_ACCEPTED_KEY = "colorsafe-terms-accepted";
+const FUTURE_DATABASE_CONSENT_KEY = "colorsafe-future-database-consent";
+const TERMS_VERSION = "2026-12-08-v1";
 const ACCEPTED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MEDIAPIPE_VERSION = "1.2.0";
 const MEDIAPIPE_CDN = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}`;
@@ -13,7 +16,8 @@ const elements = Object.fromEntries([
   "open-camera", "choose-image", "camera-dialog", "camera-close",
   "camera-view", "camera-video", "camera-placeholder", "camera-error", "eye-tracking-status",
   "face-status", "eye-status", "eye-guide-left", "eye-guide-right", "take-photo",
-  "triage-status", "triage-clinic-link", "triage-continue", "clinic-map-link", "calibration-open-camera", "sticker-status",
+  "triage-status", "triage-continue", "clinic-map-link", "calibration-open-camera", "sticker-status",
+  "terms-accept", "terms-continue", "terms-message",
   "image-preview-wrap", "image-preview", "remove-image", "measurement-preview",
   "metric-r", "metric-g", "metric-b", "metric-l", "save-record", "report",
   "report-image", "report-image-status", "report-metrics", "report-save", "report-history", "report-new", "history-content",
@@ -256,7 +260,6 @@ function updateTriageStatus() {
     answers.injury === "no" &&
     answers.contacts === "no" &&
     answers.drops === "no";
-  elements.triageClinicLink.hidden = answers.injury !== "yes";
   elements.triageContinue.disabled = !triageAllowsCapture;
   elements.triageStatus.classList.toggle("warning", !triageAllowsCapture);
 
@@ -1926,7 +1929,6 @@ function bindEvents() {
   });
   elements.historyRefresh.addEventListener("click", () => renderHistory().catch((error) => showToast(`無法讀取歷史紀錄：${error.message}`)));
   elements.clinicMapLink.addEventListener("click", openNearbyEyeClinicMap);
-  elements.triageClinicLink.addEventListener("click", openNearbyEyeClinicMap);
   elements.datasetInput.addEventListener("change", () => {
     elements.datasetResults.hidden = true;
     elements.datasetExport.hidden = true;
@@ -2012,10 +2014,27 @@ function bindEvents() {
 }
 
 function setupTabbedPages() {
-  const validPages = new Set(["top", "workflow", "triage", "calibration", "screening", "history", "dataset"]);
+  const validPages = new Set(["terms", "top", "workflow", "triage", "calibration", "screening", "history", "dataset"]);
+  let termsAccepted = false;
+  let savedDatabaseConsent = "no";
+  try {
+    termsAccepted = localStorage.getItem(TERMS_ACCEPTED_KEY) === TERMS_VERSION;
+    const storedConsent = localStorage.getItem(FUTURE_DATABASE_CONSENT_KEY);
+    if (storedConsent === "yes" || storedConsent === "no") savedDatabaseConsent = storedConsent;
+  } catch {
+    elements.termsMessage.textContent = "瀏覽器未允許儲存條款狀態；同意後本次瀏覽期間仍可使用網站。";
+  }
+  document.querySelector(`input[name="future-database-consent"][value="${savedDatabaseConsent}"]`).checked = true;
+  if (termsAccepted) {
+    elements.termsAccept.checked = true;
+    elements.termsContinue.disabled = false;
+    elements.termsContinue.textContent = "儲存選擇並返回首頁";
+  }
 
   function showPage(page) {
-    const route = validPages.has(page) ? page : "top";
+    const requestedPage = validPages.has(page) ? page : "top";
+    const route = termsAccepted || requestedPage === "terms" ? requestedPage : "terms";
+    elements.accountButton.disabled = route === "terms" && !termsAccepted;
     document.querySelectorAll("[data-page]").forEach((section) => {
       if (section.id === "report") {
         section.hidden = route !== "screening" || section.dataset.reportVisible !== "true";
@@ -2033,6 +2052,26 @@ function setupTabbedPages() {
 
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
+
+  elements.termsAccept.addEventListener("change", () => {
+    elements.termsContinue.disabled = !elements.termsAccept.checked;
+  });
+  elements.termsContinue.addEventListener("click", () => {
+    if (!termsAccepted && !elements.termsAccept.checked) return;
+    const consent = document.querySelector('input[name="future-database-consent"]:checked')?.value || "no";
+    termsAccepted = true;
+    try {
+      localStorage.setItem(TERMS_ACCEPTED_KEY, TERMS_VERSION);
+      localStorage.setItem(FUTURE_DATABASE_CONSENT_KEY, consent);
+      elements.termsMessage.textContent = consent === "yes"
+        ? "已記錄你的意願。中央資料庫尚未啟用，目前不會上傳任何資料；功能上線時會再次說明並徵求確認。"
+        : "已記錄你的選擇。你仍可使用本機影像歷史與校色貼紙參考；目前不會上傳任何資料。";
+    } catch {
+      elements.termsMessage.textContent = "本次同意有效，但瀏覽器無法保存偏好；下次造訪可能需要重新確認。";
+    }
+    if (window.location.hash === "#top") showPage("top");
+    else window.location.hash = "top";
+  });
 
   showPage((window.location.hash || "#top").slice(1));
 

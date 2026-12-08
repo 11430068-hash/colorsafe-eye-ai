@@ -29,11 +29,25 @@ button { color: inherit; }
 .brand strong, .brand small { display: block; line-height: 1.2; letter-spacing: .13em; }
 .brand strong { font-size: 11px; font-weight: 700; }
 .brand small { color: var(--green); font-size: 9px; margin-top: 4px; letter-spacing: .28em; }
-.main-nav { display: flex; align-items: center; gap: clamp(14px, 2.2vw, 28px); margin-left: auto; height: 100%; }
-.main-nav a { height: 100%; display: inline-flex; align-items: center; color: #52635c; font-size: 13px; border-bottom: 3px solid transparent; transition: color .2s, border-color .2s; }
+.main-nav { display: flex; flex: 1 1 auto; min-width: 0; align-items: center; justify-content: center; gap: clamp(8px, 1vw, 14px); margin-left: auto; height: 100%; }
+.main-nav a { height: 100%; display: inline-flex; align-items: center; color: #52635c; font-size: 12px; white-space: nowrap; border-bottom: 3px solid transparent; transition: color .2s, border-color .2s; }
 .main-nav a:hover, .main-nav a.active, .text-link:hover { color: var(--green); }
 .main-nav a.active { border-bottom-color: var(--green); font-weight: 700; }
 [data-page][hidden] { display: none !important; }
+.terms-page { padding-block: 42px 72px; }
+.terms-content { max-width: 860px; margin-inline: auto; }
+.terms-content > h1 { margin-bottom: 12px; font-size: clamp(30px, 4vw, 42px); }
+.terms-content > p, .terms-content section p { color: var(--muted); font-size: 15px; line-height: 1.8; }
+.terms-content section { margin-top: 24px; padding: 20px 22px; background: #fff; border: 1px solid var(--line); }
+.terms-content section h2 { margin: 0 0 9px; font-size: 20px; }
+.terms-content section p:last-child { margin-bottom: 0; }
+.terms-consent { display: grid; gap: 12px; margin: 24px 0 18px; padding: 18px 20px; border: 1px solid var(--line); background: #fff; }
+.terms-consent legend { padding-inline: 5px; font-size: 17px; font-weight: 700; }
+.terms-consent label, .terms-required { display: flex; align-items: flex-start; gap: 10px; color: var(--ink); font-size: 14px; line-height: 1.7; }
+.terms-consent input, .terms-required input { flex: 0 0 auto; width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--green); }
+.terms-required { margin: 18px 0; font-weight: 700; }
+.terms-message { min-height: 1.5em; margin: 12px 0; color: var(--green-dark); font-size: 13px; }
+.terms-version { margin: 14px 0 0; color: var(--muted); font-size: 12px; }
 .header-actions { display: flex; align-items: center; gap: 12px; min-width: 180px; justify-content: flex-end; }
 .account-name { font-size: 12px; color: var(--green-dark); max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .button { min-height: 50px; border: 1px solid transparent; border-radius: 0; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; gap: 19px; cursor: pointer; font-size: 12px; font-weight: 600; transition: background .2s, border-color .2s, color .2s; box-shadow: none; }
@@ -222,6 +236,9 @@ h1 em, .screening-copy h2 em { color: var(--green); font-family: var(--serif); f
 
 .dataset-section { padding-block: 82px 95px; border-top: 1px solid var(--line); }
 .dataset-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; }.dataset-heading h2 { margin: 0 0 8px; font-size: clamp(29px, 4vw, 42px); letter-spacing: -.04em; }.dataset-heading p:not(.eyebrow) { margin: 0; color: var(--muted); font-size: 12px; }.dataset-select-button { position: relative; flex: 0 0 auto; overflow: hidden; }.dataset-select-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }.dataset-format-note, .dataset-disclaimer, .dataset-note { color: var(--muted); font-size: 11px; line-height: 1.8; }.dataset-format-note { margin: 20px 0 10px; padding: 13px 15px; background: #eaf1eb; }.dataset-status { min-height: 25px; margin: 14px 0; color: var(--green-dark); font-size: 12px; font-weight: 600; }.dataset-results { margin-top: 18px; }.dataset-summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }.dataset-check { padding: 15px; border: 1px solid var(--line); background: white; }.dataset-check.warning { border-color: #e6cfaa; background: #fffaf1; }.dataset-check > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }.dataset-check h3, .dataset-class-list h3 { margin: 0; font-size: 13px; }.dataset-check-status { color: var(--green-dark); font-size: 10px; font-weight: 700; white-space: nowrap; }.dataset-check.warning .dataset-check-status { color: #99652b; }.dataset-check p { margin: 7px 0 0; color: var(--muted); font-size: 11px; }.dataset-class-list { margin-top: 18px; }.dataset-class-list ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 9px 0 0; padding: 0; list-style: none; }.dataset-class-list li { display: flex; flex-direction: column; padding: 11px 13px; border: 1px solid var(--line); background: white; font-size: 11px; }.dataset-class-list li span { color: var(--muted); }.dataset-warnings { padding-left: 20px; color: #8b5a24; font-size: 11px; }.dataset-disclaimer { margin: 20px 0 8px; }.dataset-source { color: var(--green-dark); font-size: 11px; font-weight: 700; text-decoration: underline; }
+.dataset-map { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 22px 0; padding: 18px 20px; border: 1px solid var(--line); background: #fff; }
+.dataset-map h3 { margin: 0 0 5px; font-size: 17px; }
+.dataset-map p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
 .dataset-export-button { margin-top: 14px; }
 
 .site-footer { min-height: 110px; padding: 24px max(32px, calc((100vw - 1300px)/2)); display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 12px 25px; border-top: 1px solid var(--line); }
@@ -310,6 +327,15 @@ dialog::backdrop { background: rgba(18,36,31,.56); backdrop-filter: blur(3px); }
   margin: 0 0 14px;
   font-size: clamp(36px, 5vw, 56px);
   letter-spacing: -.06em;
+}
+
+@media (max-width: 620px) {
+  .terms-page { padding-block: 28px 48px; }
+  .terms-content section { padding: 16px; }
+  .terms-content > p, .terms-content section p { font-size: 14px; }
+  .terms-consent { padding: 15px; }
+  .dataset-map { align-items: stretch; flex-direction: column; }
+  .dataset-map .button { width: 100%; margin-left: 0; }
 }
 
 .info-hero p:last-child {
