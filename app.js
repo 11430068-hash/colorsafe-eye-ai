@@ -23,6 +23,8 @@ const elements = Object.fromEntries([
   "report-image", "report-image-status", "report-metrics", "report-save", "report-history", "report-new", "history-content",
   "report-risk-level", "eye-roi-metrics", "report-summary", "feature-sclera", "feature-redness", "feature-pupil", "feature-iris-rim",
   "feature-sclera-status", "feature-redness-status", "feature-pupil-status", "feature-iris-rim-status",
+  "general-report-tab", "doctor-report-tab", "doctor-report-view", "doctor-quality-checks",
+  "doctor-eye-measurements", "doctor-history-chart", "doctor-report-meta",
   "report-download", "report-share",
   "dataset-input", "dataset-status", "dataset-results", "dataset-export",
   "history-refresh", "auth-dialog", "auth-form", "auth-close",
@@ -35,6 +37,7 @@ let db;
 let currentImage = null;
 let currentMetrics = null;
 let currentEyeFeatures = null;
+let currentEyeDetectionSucceeded = false;
 let currentCalibration = null;
 let currentReportImageUrl = null;
 let triageAllowsCapture = false;
@@ -237,6 +240,7 @@ async function submitAuth(event) {
     elements.authDialog.close();
     elements.authForm.reset();
     renderAccount();
+    if (!elements.doctorReportView.hidden) renderDoctorHistoryChart();
     showToast(authMode === "register" ? "本機帳號已建立。" : "已登入本機帳號。");
   } catch (error) {
     elements.authError.textContent = error.message || "帳號操作失敗，請重試。";
@@ -868,11 +872,14 @@ function analyzeEyeRegions(file, eyes) {
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
         const { data, width, height } = context.getImageData(0, 0, canvas.width, canvas.height);
         const regions = { sclera: [], irisRim: [], pupil: [] };
+        const orderedEyes = [...eyes].sort((a, b) => a.iris.x - b.iris.x);
+        const eyeRegions = orderedEyes.map(() => ({ sclera: [], irisRim: [], pupil: [] }));
         const isInside = (nx, ny, bounds) =>
           nx >= bounds.left && nx <= bounds.left + bounds.width &&
           ny >= bounds.top && ny <= bounds.top + bounds.height;
 
-        for (const eye of eyes) {
+        for (const [eyeIndex, eye] of orderedEyes.entries()) {
+          const eyeRegion = eyeRegions[eyeIndex];
           const iris = eye.irisBounds;
           const apertureLeft = eye.left;
           const apertureRight = eye.left + eye.width;
@@ -901,7 +908,9 @@ function analyzeEyeRegions(file, eyes) {
                 const nx = (x + .5) / width;
                 const ny = (y + .5) / height;
                 if (!isInside(nx, ny, eye) || isInside(nx, ny, iris)) continue;
-                regions.sclera.push([data[index], data[index + 1], data[index + 2]]);
+                const pixel = [data[index], data[index + 1], data[index + 2]];
+                regions.sclera.push(pixel);
+                eyeRegion.sclera.push(pixel);
               }
             }
           }
@@ -917,9 +926,13 @@ function analyzeEyeRegions(file, eyes) {
               const index = (y * width + x) * 4;
               if (data[index + 3] < 200) continue;
               if (radius >= .58 && radius <= 1) {
-                regions.irisRim.push([data[index], data[index + 1], data[index + 2]]);
+                const pixel = [data[index], data[index + 1], data[index + 2]];
+                regions.irisRim.push(pixel);
+                eyeRegion.irisRim.push(pixel);
               } else if (radius <= .16) {
-                regions.pupil.push([data[index], data[index + 1], data[index + 2]]);
+                const pixel = [data[index], data[index + 1], data[index + 2]];
+                regions.pupil.push(pixel);
+                eyeRegion.pupil.push(pixel);
               }
             }
           }
@@ -928,7 +941,9 @@ function analyzeEyeRegions(file, eyes) {
         resolve({
           sclera: describePixels(regions.sclera),
           irisRim: describePixels(regions.irisRim),
-          pupil: describePixels(regions.pupil)
+          pupil: describePixels(regions.pupil),
+          leftEye: Object.fromEntries(Object.entries(eyeRegions[0]).map(([region, pixels]) => [region, describePixels(pixels)])),
+          rightEye: Object.fromEntries(Object.entries(eyeRegions[1]).map(([region, pixels]) => [region, describePixels(pixels)]))
         });
       } catch (error) {
         reject(error);
@@ -946,6 +961,161 @@ function analyzeEyeRegions(file, eyes) {
 
 function formatFeature(value, digits = 1) {
   return Number.isFinite(value) ? value.toFixed(digits) : "--";
+}
+
+function doctorRegionMetricsMarkup(label, values, fields) {
+  const rows = fields.map(([name, key, digits]) =>
+    `<div><span>${name}</span><strong>${values ? formatFeature(values[key], digits) : "--"}</strong></div>`
+  ).join("");
+  return `<section class="doctor-region"><h4>${label}</h4><div class="doctor-metric-grid">${rows}<div><span>取樣像素數</span><strong>${values?.count ?? "--"}</strong></div></div></section>`;
+}
+
+function doctorEyeMarkup(side, label) {
+  const eye = currentEyeFeatures?.[side];
+  return `<article class="doctor-eye-card">
+    <h3>${label}</h3>
+    <p>依照片畫面位置標示，不代表患者解剖學左右。</p>
+    ${doctorRegionMetricsMarkup("眼白", eye?.sclera, [
+      ["CIELAB L*", "labL", 1], ["CIELAB a*", "labA", 1], ["CIELAB b*", "labB", 1],
+      ["RGB 紅色 (R)", "red", 0], ["RGB 綠色 (G)", "green", 0], ["RGB 藍色 (B)", "blue", 0],
+      ["色相（°）", "hue", 0], ["飽和度（%）", "saturation", 1], ["紅／綠比值", "redGreenRatio", 2]
+    ])}
+    ${doctorRegionMetricsMarkup("虹膜周邊", eye?.irisRim, [
+      ["CIELAB L*", "labL", 1], ["CIELAB a*", "labA", 1], ["CIELAB b*", "labB", 1],
+      ["RGB 紅色 (R)", "red", 0], ["RGB 綠色 (G)", "green", 0], ["RGB 藍色 (B)", "blue", 0]
+    ])}
+    ${doctorRegionMetricsMarkup("瞳孔", eye?.pupil, [
+      ["CIELAB L*", "labL", 1], ["CIELAB a*", "labA", 1], ["CIELAB b*", "labB", 1],
+      ["RGB 紅色 (R)", "red", 0], ["RGB 綠色 (G)", "green", 0], ["RGB 藍色 (B)", "blue", 0]
+    ])}
+  </article>`;
+}
+
+function doctorCheckMarkup(title, detail, status, available) {
+  return `<div class="doctor-quality-item ${available ? "available" : "unavailable"}">
+    <strong>${status} · ${title}</strong>
+    <span>${detail}</span>
+  </div>`;
+}
+
+function doctorQualityMarkup() {
+  const imagePosition = currentEyeDetectionSucceeded;
+  const stickerFound = Boolean(currentCalibration?.found);
+  const leftSclera = currentEyeFeatures?.leftEye?.sclera;
+  const rightSclera = currentEyeFeatures?.rightEye?.sclera;
+  const luminance = currentMetrics?.luminance;
+  return [
+    doctorCheckMarkup("雙眼定位", imagePosition ? "影像模型找到兩個眼部區域。" : "影像模型沒有找到雙眼位置。", imagePosition ? "已找到" : "未找到", imagePosition),
+    doctorCheckMarkup("色卡", stickerFound ? "影像中找到色卡並進行簡單顏色調整。" : "沒有找到色卡；使用未校正的原照片。", stickerFound ? "已找到" : currentCalibration ? "未找到" : "未檢查", currentCalibration !== null),
+    doctorCheckMarkup("整張照片亮度", Number.isFinite(luminance)
+      ? `平均亮度 ${formatFeature(luminance, 0)} / 255；本工具沒有設定或驗證合格範圍。`
+      : "沒有亮度數值。", Number.isFinite(luminance) ? "已量測" : "無數值", Number.isFinite(luminance)),
+    doctorCheckMarkup("眼白區域取樣", leftSclera && rightSclera
+      ? `照片左側 ${leftSclera.count} 個、照片右側 ${rightSclera.count} 個像素。此項只表示已取樣，不代表清晰度合格。`
+      : "需要左右眼都成功取樣，才能列出雙眼量測。", leftSclera && rightSclera ? "已取樣" : "未取樣", Boolean(leftSclera && rightSclera))
+  ].join("");
+}
+
+function doctorChartPointMarkup(series, points, xPositions, yPosition) {
+  let path = "";
+  let previousIndex = -2;
+  const markers = [];
+  points.forEach((value, index) => {
+    if (!Number.isFinite(value)) {
+      previousIndex = -2;
+      return;
+    }
+    const x = xPositions[index];
+    const y = yPosition(value);
+    path += `${path && previousIndex === index - 1 ? " L" : " M"} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    markers.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${series.color}"><title>${escapeHtml(series.label)}：${value.toFixed(1)}</title></circle>`);
+    previousIndex = index;
+  });
+  return `${path ? `<path d="${path}" fill="none" stroke="${series.color}" stroke-width="2.5"/>` : ""}${markers.join("")}`;
+}
+
+async function renderDoctorHistoryChart() {
+  if (!elements.doctorHistoryChart) return;
+  const user = activeUser();
+  if (!user) {
+    elements.doctorHistoryChart.innerHTML = `<p>登入後才能查看此裝置已保存的歷史紀錄。</p>`;
+    return;
+  }
+  elements.doctorHistoryChart.innerHTML = `<p>正在讀取已保存的紀錄…</p>`;
+  try {
+    const records = await storeRequest("records", "readonly", (store) => store.index("ownerEmail").getAll(user.email));
+    const recent = records
+      .filter((record) => record.eyeFeatures)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .slice(-8);
+    const labels = recent.map((record) => new Intl.DateTimeFormat("zh-TW", { month: "2-digit", day: "2-digit" }).format(new Date(record.createdAt)));
+    const series = [
+      { key: "leftEye", label: "照片左側", color: "#286b59" },
+      { key: "rightEye", label: "照片右側", color: "#bd7045" }
+    ].map((item) => ({
+      ...item,
+      values: recent.map((record) => record.eyeFeatures[item.key]?.sclera?.labB)
+    }));
+    const legacy = recent.map((record) =>
+      !record.eyeDetectionSucceeded && Number.isFinite(record.eyeFeatures.sclera?.labB)
+        ? record.eyeFeatures.sclera.labB
+        : null
+    );
+    if (legacy.some(Number.isFinite)) {
+      series.push({ label: "雙眼合併（舊紀錄）", color: "#747b83", values: legacy });
+    }
+    const plotted = series.flatMap((item) => item.values).filter(Number.isFinite);
+    if (!plotted.length) {
+      elements.doctorHistoryChart.innerHTML = `<p>還沒有可畫成趨勢圖的已保存眼白 b* 數值。新量測完成並保存後會顯示在這裡。</p>`;
+      return;
+    }
+    const min = Math.min(...plotted);
+    const max = Math.max(...plotted);
+    const padding = Math.max((max - min) * .15, .5);
+    const low = min - padding;
+    const high = max + padding;
+    const width = 720;
+    const height = 250;
+    const left = 52;
+    const right = 18;
+    const top = 18;
+    const bottom = 46;
+    const plotWidth = width - left - right;
+    const plotHeight = height - top - bottom;
+    const xPositions = recent.map((_, index) =>
+      recent.length === 1 ? left + plotWidth / 2 : left + index * plotWidth / (recent.length - 1)
+    );
+    const yPosition = (value) => top + (high - value) * plotHeight / (high - low);
+    const grid = [0, 1, 2, 3].map((step) => {
+      const value = high - step * (high - low) / 3;
+      const y = top + step * plotHeight / 3;
+      return `<line x1="${left}" y1="${y}" x2="${width - right}" y2="${y}" stroke="#dce5df"/><text x="${left - 8}" y="${y + 4}" text-anchor="end">${value.toFixed(1)}</text>`;
+    }).join("");
+    const chart = series.map((item) => doctorChartPointMarkup(item, item.values, xPositions, yPosition)).join("");
+    const dates = labels.map((label, index) =>
+      `<text x="${xPositions[index]}" y="${height - 16}" text-anchor="middle">${label}</text>`
+    ).join("");
+    const legend = series.map((item) =>
+      `<span><i style="background:${item.color}"></i>${item.label}</span>`
+    ).join("");
+    elements.doctorHistoryChart.innerHTML = `<svg class="doctor-trend-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="最多八筆已保存的眼白 b* 數值歷史趨勢圖">
+      <title>已保存紀錄的眼白 b* 數值</title><desc>數值只供比較照片量測，不是疾病正常值或診斷。</desc>
+      ${grid}${chart}${dates}<text class="doctor-chart-axis" x="14" y="${height / 2}" transform="rotate(-90 14 ${height / 2})" text-anchor="middle">CIELAB b*</text>
+    </svg><div class="doctor-chart-legend">${legend}</div>`;
+  } catch (error) {
+    elements.doctorHistoryChart.innerHTML = `<p>無法讀取歷史紀錄：${escapeHtml(error.message || "本機資料讀取失敗。")}</p>`;
+  }
+}
+
+async function renderDoctorReport() {
+  if (!elements.doctorReportView) return;
+  elements.doctorReportMeta.textContent = currentImage
+    ? `影像檔案：${currentImage.name}`
+    : "選擇照片後顯示影像檔案名稱。";
+  elements.doctorQualityChecks.innerHTML = doctorQualityMarkup();
+  elements.doctorEyeMeasurements.innerHTML =
+    doctorEyeMarkup("leftEye", "照片左側眼部") + doctorEyeMarkup("rightEye", "照片右側眼部");
+  await renderDoctorHistoryChart();
 }
 
 function eyeFeatureMetricsMarkup(features) {
@@ -1011,10 +1181,12 @@ async function selectImage(file) {
     let reportPreviewUrl;
     let reportImageStatus;
     let eyeFeatures = null;
+    let eyesLocated = false;
     try {
       const eyes = await detectImageEyes(analysisImage);
       if (selectionId !== imageSelectionId) return;
       if (eyes) {
+        eyesLocated = true;
         try {
           eyeFeatures = await analyzeEyeRegions(analysisImage, eyes);
           if (selectionId !== imageSelectionId) return;
@@ -1047,6 +1219,7 @@ async function selectImage(file) {
     };
     currentReportImageUrl = reportPreviewUrl;
     currentMetrics = metrics;
+    currentEyeDetectionSucceeded = eyesLocated;
     currentCalibration = calibratedImage.calibration;
     updateEyeFeatures(eyeFeatures);
     elements.stickerStatus.textContent = calibratedImage.calibration.found
@@ -1065,6 +1238,7 @@ async function selectImage(file) {
     elements.reportImageStatus.textContent = `${calibratedImage.calibration.found ? "已找到色卡並簡單調整照片顏色。" : "沒有找到色卡，使用原照片。"} ${reportImageStatus}`;
     elements.reportMetrics.innerHTML = metricMarkup(metrics);
     updateReportRiskLevel(metrics, eyeFeatures);
+    if (!elements.doctorReportView.hidden) renderDoctorReport();
     elements.report.hidden = false;
     elements.report.dataset.reportVisible = "true";
     elements.report.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1365,6 +1539,7 @@ function clearSelectedImage() {
   currentImage = null;
   currentMetrics = null;
   currentEyeFeatures = null;
+  currentEyeDetectionSucceeded = false;
   currentCalibration = null;
   currentReportImageUrl = null;
   elements.imagePreview.removeAttribute("src");
@@ -1404,12 +1579,14 @@ async function saveRecord() {
       calibration: currentCalibration,
       metrics: currentMetrics,
       eyeFeatures: currentEyeFeatures,
+      eyeDetectionSucceeded: currentEyeDetectionSucceeded,
       riskLevel: risk.level,
       riskLabel: risk.label,
       note: "全圖與眼部 ROI 影像描述值；不代表眼部疾病或健康風險。"
     };
     await storeRequest("records", "readwrite", (store) => store.add(record));
     await renderHistory();
+    if (!elements.doctorReportView.hidden) await renderDoctorHistoryChart();
     showToast("影像與量測已儲存在本機歷史紀錄。");
   } catch (error) {
     showUploadError(`無法保存影像紀錄：${error.message || "本機儲存空間可能已滿。"}`);
@@ -1928,6 +2105,7 @@ function bindEvents() {
     if (activeUser()) {
       sessionStorage.removeItem(SESSION_KEY);
       renderAccount();
+      renderDoctorHistoryChart();
       showToast("已登出；本機紀錄仍保留。");
     } else {
       openAuth();
@@ -1993,6 +2171,16 @@ function bindEvents() {
   elements.removeImage.addEventListener("click", clearSelectedImage);
   elements.saveRecord.addEventListener("click", saveRecord);
   elements.reportSave.addEventListener("click", saveRecord);
+  const setReportMode = (showDoctorReport) => {
+    elements.generalReportTab.classList.toggle("active", !showDoctorReport);
+    elements.doctorReportTab.classList.toggle("active", showDoctorReport);
+    elements.generalReportTab.setAttribute("aria-pressed", String(!showDoctorReport));
+    elements.doctorReportTab.setAttribute("aria-pressed", String(showDoctorReport));
+    elements.doctorReportView.hidden = !showDoctorReport;
+    if (showDoctorReport) renderDoctorReport();
+  };
+  elements.generalReportTab.addEventListener("click", () => setReportMode(false));
+  elements.doctorReportTab.addEventListener("click", () => setReportMode(true));
   elements.reportDownload.addEventListener("click", downloadReport);
   elements.reportShare.addEventListener("click", shareReport);
   elements.reportHistory.addEventListener("click", () => {

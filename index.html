@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#f6f7f3">
     <meta name="description" content="依照簡單步驟拍攝眼部照片、查看量測並保存紀錄。">
     <title>ColorSafe EYE-AI｜眼部影像紀錄</title>
-    <link rel="stylesheet" href="styles.css?v=senior-readable-150-20261213">
-    <script src="app.js?v=simple-first-steps-20261213" defer></script>
+    <link rel="stylesheet" href="styles.css?v=senior-readable-150-physician-report-20261213">
+    <script src="app.js?v=physician-report-20261213" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -288,7 +288,34 @@
             <strong id="report-risk-level">尚無結果</strong>
           </div>
         </div>
-        <div class="report-result-layout">
+        <div class="report-mode-switch" aria-label="結果顯示版本">
+          <button type="button" class="active" id="general-report-tab" aria-pressed="true" aria-controls="report-result-layout">一般結果</button>
+          <button type="button" id="doctor-report-tab" aria-pressed="false" aria-controls="doctor-report-view">醫師參考版</button>
+        </div>
+        <div class="doctor-report-view" id="doctor-report-view" hidden>
+          <div class="doctor-report-heading">
+            <p class="result-card-kicker">提供醫師參考</p>
+            <h3>眼部影像量測資料</h3>
+            <p>以下是從這張照片取得的影像資料，不是診斷，也沒有經臨床驗證。眼睛左右依照片畫面位置標示，請由醫師自行判讀。</p>
+            <p class="doctor-report-meta" id="doctor-report-meta"></p>
+          </div>
+          <section class="doctor-quality-card" aria-labelledby="doctor-quality-title">
+            <h3 id="doctor-quality-title">影像品質與量測狀態</h3>
+            <div class="doctor-quality-grid" id="doctor-quality-checks"></div>
+          </section>
+          <section class="doctor-eye-grid" id="doctor-eye-measurements" aria-label="左右眼量測資料"></section>
+          <section class="doctor-trend-card" aria-labelledby="doctor-trend-title">
+            <h3 id="doctor-trend-title">歷史眼白色彩變化</h3>
+            <p>顯示此帳號已保存紀錄中的眼白 b* 量測值。不同照片的燈光和相機可能不同；圖表沒有疾病正常值或診斷界線。</p>
+            <div id="doctor-history-chart" aria-live="polite"><p>選擇照片後查看已保存的歷史紀錄。</p></div>
+          </section>
+          <p class="doctor-report-disclaimer">請勿單獨依據本網站的色彩量測或綠黃紅提示作診斷、篩檢或治療決策。請由醫師結合病史與正式檢查判讀。</p>
+        </div>
+        <div class="report-result-layout" id="report-result-layout">
+          <div class="report-details-heading">
+            <h3>完整結果資料</h3>
+            <p>保留原有的照片摘要、影像、五項觀察、全圖數值、健康提醒與報告操作。</p>
+          </div>
           <section class="result-summary-card" aria-labelledby="result-summary-title">
             <div class="result-summary-icon" aria-hidden="true">i</div>
             <div><p class="result-card-kicker">照片摘要</p><h3 id="result-summary-title">這不是疾病診斷</h3><p id="report-summary">選好照片後，這裡會顯示量測結果。</p></div>
