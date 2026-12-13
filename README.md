@@ -38,6 +38,8 @@ Accounts, password hashes, screening records, image files, and image measurement
 
 Passwords are hashed in the browser with PBKDF2 before storage. This is a prototype, not a production identity or health-data system.
 
+On the history page, a signed-in user can optionally enable a daily browser notification and choose its local time. If a record has already been saved that day, no reminder is sent. The site checks the schedule only while the page is open; it cannot send reminders while the browser or site is closed. Notifications require browser permission and a supported secure context such as the deployed HTTPS site. Reminder settings are stored locally per account on that browser and are not uploaded.
+
 ## Health notice
 
 The app records whole-image color and brightness measurements and local eye-region RGB/HSV/CIELAB descriptors for the sclera-side, iris periphery, and iris-center sample areas. Measurements use the sticker-adjusted copy when the RGBW sticker is detected; otherwise they use the original image. The white patch only provides a rough white-balance reference, not a validated color calibration. Eye regions are derived from Face Mesh landmarks and are affected by lighting, exposure, makeup, and image quality. These values do not detect disease or provide a medical risk assessment; the five condition labels remain unclassified. Screening records are for demonstration and personal organization, not diagnosis. Seek professional care for eye symptoms; sudden vision loss, severe pain, injury, or marked light sensitivity warrants prompt medical attention.

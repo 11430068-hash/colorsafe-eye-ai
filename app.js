@@ -3,6 +3,7 @@ const DB_VERSION = 1;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const ITERATIONS = 310000;
 const SESSION_KEY = "colorsafe-session";
+const DAILY_REMINDER_KEY = "colorsafe-daily-reminder";
 const TERMS_ACCEPTED_KEY = "colorsafe-terms-accepted";
 const FUTURE_DATABASE_CONSENT_KEY = "colorsafe-future-database-consent";
 const TERMS_VERSION = "2026-12-08-v1";
@@ -25,6 +26,7 @@ const elements = Object.fromEntries([
   "feature-sclera-status", "feature-redness-status", "feature-pupil-status", "feature-iris-rim-status",
   "general-report-tab", "doctor-report-tab", "doctor-report-view", "doctor-quality-checks",
   "doctor-eye-measurements", "doctor-history-chart", "doctor-report-meta",
+  "daily-reminder-time", "daily-reminder-enable", "daily-reminder-disable", "daily-reminder-status",
   "report-download", "report-share",
   "dataset-input", "dataset-status", "dataset-results", "dataset-export",
   "history-refresh", "auth-dialog", "auth-form", "auth-close",
@@ -55,6 +57,7 @@ let cameraFramePending = false;
 let eyesDetected = false;
 let authMode = "login";
 let toastTimer;
+let dailyReminderCheckPending = false;
 
 function openDatabase() {
   return new Promise((resolve, reject) => {
@@ -204,6 +207,181 @@ function renderAccount() {
   elements.accountName.textContent = user ? user.name : "";
   elements.accountButton.textContent = user ? "登出" : "登入 / 註冊";
   renderHistory().catch((error) => showToast(`無法讀取歷史紀錄：${error.message}`));
+  renderDailyReminderSettings();
+  checkDailyReminder();
+}
+
+function reminderStorageKey(user) {
+  return `${DAILY_REMINDER_KEY}:${encodeURIComponent(normalizeEmail(user.email))}`;
+}
+
+function readDailyReminder(user) {
+  const saved = localStorage.getItem(reminderStorageKey(user));
+  if (!saved) return { enabled: false, time: "20:00", lastNotifiedDate: "" };
+  const settings = JSON.parse(saved);
+  if (typeof settings !== "object" || !settings ||
+      typeof settings.enabled !== "boolean" ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(settings.time) ||
+      (settings.lastNotifiedDate && !/^\d{4}-\d{2}-\d{2}$/.test(settings.lastNotifiedDate))) {
+    throw new Error("每日提醒設定格式錯誤，請重新設定提醒。");
+  }
+  return settings;
+}
+
+function writeDailyReminder(user, settings) {
+  localStorage.setItem(reminderStorageKey(user), JSON.stringify(settings));
+}
+
+function renderDailyReminderSettings() {
+  const user = activeUser();
+  elements.dailyReminderTime.disabled = !user;
+  elements.dailyReminderEnable.disabled = !user;
+  elements.dailyReminderDisable.hidden = true;
+  if (!user) {
+    elements.dailyReminderTime.value = "20:00";
+    elements.dailyReminderStatus.textContent = "登入後可以設定每日提醒。";
+    return;
+  }
+  try {
+    const settings = readDailyReminder(user);
+    elements.dailyReminderTime.value = settings.time;
+    elements.dailyReminderEnable.hidden = false;
+    elements.dailyReminderDisable.hidden = !settings.enabled;
+    elements.dailyReminderEnable.textContent = settings.enabled ? "更新提醒時間" : "開啟每日通知";
+    if (!window.isSecureContext || !("Notification" in window)) {
+      elements.dailyReminderStatus.textContent = "這個瀏覽器或連線方式不支援通知；請使用 HTTPS 的網站並改用支援通知的瀏覽器。";
+      elements.dailyReminderEnable.disabled = true;
+    } else if (settings.enabled && Notification.permission === "denied") {
+      elements.dailyReminderStatus.textContent = "通知權限已關閉。請到瀏覽器的網站設定允許通知，再重新開啟提醒。";
+    } else if (settings.enabled && Notification.permission !== "granted") {
+      elements.dailyReminderStatus.textContent = "提醒已設定，但瀏覽器通知權限尚未允許。請重新開啟提醒並同意通知。";
+    } else if (settings.enabled) {
+      elements.dailyReminderStatus.textContent = `每日提醒已開啟，時間為 ${settings.time}。`;
+    } else {
+      elements.dailyReminderStatus.textContent = "尚未開啟每日提醒。";
+    }
+  } catch (error) {
+    elements.dailyReminderStatus.textContent = `無法讀取提醒設定：${error.message}`;
+    elements.dailyReminderEnable.disabled = true;
+    elements.dailyReminderDisable.hidden = true;
+  }
+}
+
+function localDateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+async function checkDailyReminder() {
+  if (dailyReminderCheckPending) return;
+  const user = activeUser();
+  if (!user) return;
+  let settings;
+  try {
+    settings = readDailyReminder(user);
+  } catch (error) {
+    elements.dailyReminderStatus.textContent = `無法讀取提醒設定：${error.message}`;
+    return;
+  }
+  if (!settings.enabled || !window.isSecureContext || !("Notification" in window)) return;
+  if (Notification.permission !== "granted") {
+    renderDailyReminderSettings();
+    return;
+  }
+
+  const now = new Date();
+  const today = localDateKey(now);
+  dailyReminderCheckPending = true;
+  try {
+    const records = await storeRequest("records", "readonly", (store) =>
+      store.index("ownerEmail").getAll(user.email)
+    );
+    if (activeUser()?.email !== user.email) return;
+    const hasRecordToday = records.some((record) =>
+      localDateKey(new Date(record.createdAt)) === today
+    );
+    if (hasRecordToday) {
+      elements.dailyReminderStatus.textContent = "今天已保存紀錄，不會再提醒。";
+      return;
+    }
+    if (settings.lastNotifiedDate === today) return;
+    const [hours, minutes] = settings.time.split(":").map(Number);
+    if (now.getHours() * 60 + now.getMinutes() < hours * 60 + minutes) {
+      elements.dailyReminderStatus.textContent = `今天尚未保存紀錄；網站保持開啟時，會在 ${settings.time} 提醒一次。`;
+      return;
+    }
+    const notification = new Notification("每日紀錄提醒", {
+      body: "如果今天需要記錄，請打開 ColorSafe EYE-AI 查看。",
+      tag: `colorsafe-daily-record-${today}`,
+      renotify: false
+    });
+    notification.onclick = () => {
+      window.focus();
+      window.location.hash = "history";
+      notification.close();
+    };
+    settings.lastNotifiedDate = today;
+    writeDailyReminder(user, settings);
+    elements.dailyReminderStatus.textContent = `已送出今天 ${settings.time} 的提醒。`;
+  } catch (error) {
+    elements.dailyReminderStatus.textContent = `無法送出每日提醒：${error.message || "請檢查瀏覽器通知權限。"}`;
+  } finally {
+    dailyReminderCheckPending = false;
+  }
+}
+
+async function enableDailyReminder() {
+  const user = activeUser();
+  if (!user) {
+    openAuth("login");
+    elements.authIntro.textContent = "登入後才能設定這台裝置的每日提醒。";
+    return;
+  }
+  if (!window.isSecureContext || !("Notification" in window)) {
+    renderDailyReminderSettings();
+    return;
+  }
+  if (!elements.dailyReminderTime.value) {
+    elements.dailyReminderStatus.textContent = "請先選擇提醒時間。";
+    elements.dailyReminderTime.focus();
+    return;
+  }
+  try {
+    const permission = Notification.permission === "granted"
+      ? "granted"
+      : await Notification.requestPermission();
+    if (permission !== "granted") {
+      elements.dailyReminderStatus.textContent = permission === "denied"
+        ? "你尚未允許通知。請在瀏覽器設定中允許後，再開啟提醒。"
+        : "尚未允許通知，因此沒有開啟每日提醒。";
+      return;
+    }
+    const previousSettings = readDailyReminder(user);
+    writeDailyReminder(user, {
+      ...previousSettings,
+      enabled: true,
+      time: elements.dailyReminderTime.value
+    });
+    renderDailyReminderSettings();
+    await checkDailyReminder();
+  } catch (error) {
+    elements.dailyReminderStatus.textContent = `無法開啟每日提醒：${error.message || "請重試。"}`;
+  }
+}
+
+function disableDailyReminder() {
+  const user = activeUser();
+  if (!user) return;
+  try {
+    const settings = readDailyReminder(user);
+    writeDailyReminder(user, { ...settings, enabled: false });
+    renderDailyReminderSettings();
+    elements.dailyReminderStatus.textContent = "每日提醒已關閉。";
+  } catch (error) {
+    elements.dailyReminderStatus.textContent = `無法關閉提醒：${error.message || "請重試。"}`;
+  }
 }
 
 async function submitAuth(event) {
@@ -1586,6 +1764,7 @@ async function saveRecord() {
     };
     await storeRequest("records", "readwrite", (store) => store.add(record));
     await renderHistory();
+    await checkDailyReminder();
     if (!elements.doctorReportView.hidden) await renderDoctorHistoryChart();
     showToast("影像與量測已儲存在本機歷史紀錄。");
   } catch (error) {
@@ -2112,6 +2291,18 @@ function bindEvents() {
     }
   });
   elements.historyRefresh.addEventListener("click", () => renderHistory().catch((error) => showToast(`無法讀取歷史紀錄：${error.message}`)));
+  elements.dailyReminderEnable.addEventListener("click", enableDailyReminder);
+  elements.dailyReminderDisable.addEventListener("click", disableDailyReminder);
+  elements.dailyReminderTime.addEventListener("change", () => {
+    if (!elements.dailyReminderTime.disabled) {
+      elements.dailyReminderStatus.textContent = "提醒時間已變更；按「更新提醒時間」保存設定。";
+    }
+  });
+  window.setInterval(() => checkDailyReminder(), 30_000);
+  window.addEventListener("focus", () => checkDailyReminder());
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkDailyReminder();
+  });
   elements.clinicMapLink.addEventListener("click", openNearbyEyeClinicMap);
   elements.datasetInput.addEventListener("change", () => {
     elements.datasetResults.hidden = true;

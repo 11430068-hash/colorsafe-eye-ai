@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#f6f7f3">
     <meta name="description" content="依照簡單步驟拍攝眼部照片、查看量測並保存紀錄。">
     <title>ColorSafe EYE-AI｜眼部影像紀錄</title>
-    <link rel="stylesheet" href="styles.css?v=senior-readable-150-physician-report-20261213">
-    <script src="app.js?v=physician-report-20261213" defer></script>
+    <link rel="stylesheet" href="styles.css?v=senior-readable-150-daily-reminder-20261213">
+    <script src="app.js?v=daily-reminder-20261213" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -367,6 +367,21 @@
           <div><h2>第三步：查看已保存的紀錄</h2><p>登入後，可以看之前保存的照片和結果。</p></div>
           <button class="button button-outline button-small" id="history-refresh" type="button">更新紀錄 ↻</button>
         </div>
+        <section class="daily-reminder-card" aria-labelledby="daily-reminder-title">
+          <div class="daily-reminder-copy">
+            <p class="eyebrow">每日提醒</p>
+            <h3 id="daily-reminder-title">提醒自己完成每日紀錄</h3>
+            <p>選擇提醒時間。你可以隨時關閉；若醫師有安排每日紀錄，請依醫師指示進行。</p>
+            <p class="daily-reminder-note">設定只保存在這台裝置。通知只會在這個網站保持開啟時檢查；關閉瀏覽器或網站後不會送出。通知可能顯示在裝置畫面上。</p>
+          </div>
+          <div class="daily-reminder-controls">
+            <label for="daily-reminder-time">提醒時間</label>
+            <input id="daily-reminder-time" type="time" value="20:00" disabled>
+            <button class="button button-dark" id="daily-reminder-enable" type="button" disabled>開啟每日通知</button>
+            <button class="button button-outline" id="daily-reminder-disable" type="button" hidden>關閉提醒</button>
+          </div>
+          <p class="daily-reminder-status" id="daily-reminder-status" role="status" aria-live="polite">登入後可以設定每日提醒。</p>
+        </section>
         <div class="history-content" id="history-content">
           <div class="history-empty">
             <span class="empty-art" aria-hidden="true"><i></i><i></i><i></i></span>
