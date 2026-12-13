@@ -182,8 +182,8 @@ function setAuthMode(mode) {
   elements.nameField.hidden = !isRegister;
   elements.displayName.required = isRegister;
   elements.password.autocomplete = isRegister ? "new-password" : "current-password";
-  elements.authTitle.textContent = isRegister ? "建立本機帳號" : "歡迎回來";
-  elements.authIntro.textContent = isRegister ? "建立帳號以保存並查看此瀏覽器中的影像紀錄。" : "登入以查看儲存在此瀏覽器的影像紀錄。";
+  elements.authTitle.textContent = isRegister ? "建立帳號" : "歡迎回來";
+  elements.authIntro.textContent = isRegister ? "建立帳號後，可以保存照片和查看紀錄。" : "登入後可以查看保存在這台裝置的照片紀錄。";
   elements.authSubmit.textContent = isRegister ? "建立帳號" : "登入";
   elements.authError.textContent = "";
 }
@@ -270,16 +270,16 @@ function updateTriageStatus() {
   elements.triageStatus.classList.toggle("warning", !triageAllowsCapture);
 
   if (answers.injury === "yes") {
-    elements.triageStatus.textContent = "近 3 個月內有眼傷或眼部手術，請停止拍攝，先聯絡眼科專業人員確認是否適合檢查。";
+    elements.triageStatus.textContent = "最近 3 個月眼睛受傷或動過手術，請先問眼科醫師，再決定是否拍照。";
   } else if (answers.contacts === "yes") {
-    elements.triageStatus.textContent = "請先取下隱形眼鏡；取下後重新回答本預檢，再進行拍攝。";
+    elements.triageStatus.textContent = "請先取下隱形眼鏡，再重新回答問題。";
   } else if (answers.drops === "yes") {
-    elements.triageStatus.textContent = "請於最後一次點眼藥水後等待滿 30 分鐘，再重新回答本預檢。";
+    elements.triageStatus.textContent = "請等點眼藥水滿 30 分鐘，再重新回答問題。";
   } else if (unanswered) {
-    elements.triageStatus.textContent = "請完成三項回答；有任何一項符合時，請先依提示處理後再測。";
+    elements.triageStatus.textContent = "請回答上面 3 個問題，再繼續。";
   } else {
     elements.triageStatus.classList.remove("warning");
-    elements.triageStatus.textContent = "三項預檢皆無符合情況，可以繼續。此工具不取代眼科檢查。";
+    elements.triageStatus.textContent = "可以繼續準備拍照。這不是眼科檢查。";
   }
 }
 
@@ -529,9 +529,9 @@ function getRiskAssessment(metrics, eyeFeatures) {
   }
   if (eyeFeatures?.irisRim && eyeFeatures.irisRim.labB > 18) riskScore += 0.8;
   if (eyeFeatures?.pupil && eyeFeatures.pupil.labL < 14) riskScore += 0.6;
-  if (riskScore >= 3.8) return { level: "red", label: "高風險", detail: "出現多項明顯異常訊號，請優先與眼科專業人員確認。" };
-  if (riskScore >= 2.2) return { level: "yellow", label: "中風險", detail: "有偏高的異常訊號，建議再檢視拍攝條件與紀錄。" };
-  return { level: "green", label: "低風險", detail: "目前數值較穩定，未出現明顯異常趨勢。" };
+  if (riskScore >= 3.8) return { level: "red", label: "高風險", detail: "照片數值有明顯變化，請帶照片給眼科醫師確認。這不是診斷。" };
+  if (riskScore >= 2.2) return { level: "yellow", label: "中風險", detail: "照片數值有些不同，可重新拍照或帶給眼科醫師參考。這不是診斷。" };
+  return { level: "green", label: "低風險", detail: "照片數值看起來較穩定，但不能因此排除眼睛問題。" };
 }
 
 function updateReportRiskLevel(metrics, eyeFeatures) {
@@ -562,13 +562,13 @@ function updateReportRiskLevel(metrics, eyeFeatures) {
     if (assessment.level !== "gray") summaryCard.classList.add(`risk-${assessment.level}`);
   }
 
-  elements.reportRiskLevel.textContent = assessment.level === "gray" ? "未評估" : assessment.label;
-  const summaryText = assessment.level === "gray" ? "目前尚未生成風險分級。" : assessment.detail;
+  elements.reportRiskLevel.textContent = assessment.level === "gray" ? "尚無結果" : assessment.label;
+  const summaryText = assessment.level === "gray" ? "選好照片後，這裡會顯示量測結果。" : assessment.detail;
   const riskLabel = document.getElementById("result-summary-title");
   if (riskLabel) {
     riskLabel.textContent = assessment.level === "gray"
-      ? "本原型不提供疾病風險分級"
-      : `紅綠燈風險分級：${assessment.label}`;
+      ? "這不是疾病診斷"
+      : `照片結果：${assessment.label}`;
   }
   const reportSummary = document.getElementById("report-summary");
   if (reportSummary) {
@@ -576,7 +576,7 @@ function updateReportRiskLevel(metrics, eyeFeatures) {
   }
   const pill = document.querySelector(".result-status-pill");
   if (pill) {
-    pill.textContent = assessment.level === "gray" ? "未判讀" : assessment.label;
+    pill.textContent = assessment.level === "gray" ? "尚無結果" : assessment.label;
     pill.classList.remove("status-green", "status-yellow", "status-red");
     if (assessment.level !== "gray") pill.classList.add(`status-${assessment.level}`);
   }
@@ -949,50 +949,50 @@ function formatFeature(value, digits = 1) {
 }
 
 function eyeFeatureMetricsMarkup(features) {
-  if (!features) return `<p>這筆紀錄沒有眼部 ROI 特徵；未作疾病判讀。</p>`;
+  if (!features) return `<p>這張照片沒有清楚的眼睛畫面。</p>`;
   const { sclera, irisRim, pupil } = features;
   return [
-    ["眼白 ROI · RGB", `${formatFeature(sclera?.red, 0)} / ${formatFeature(sclera?.green, 0)} / ${formatFeature(sclera?.blue, 0)}`],
-    ["眼白 ROI · HSV H° / S%", `${formatFeature(sclera?.hue, 0)}° / ${formatFeature(sclera?.saturation)}`],
-    ["眼白 ROI · CIELAB L* a* b*", `${formatFeature(sclera?.labL)} / ${formatFeature(sclera?.labA)} / ${formatFeature(sclera?.labB)}`],
-    ["虹膜周邊 · CIELAB L* a* b*", `${formatFeature(irisRim?.labL)} / ${formatFeature(irisRim?.labA)} / ${formatFeature(irisRim?.labB)}`],
-    ["眼虹膜中心 ROI · CIELAB L*", formatFeature(pupil?.labL)]
+    ["眼白顏色（紅／綠／藍）", `${formatFeature(sclera?.red, 0)} / ${formatFeature(sclera?.green, 0)} / ${formatFeature(sclera?.blue, 0)}`],
+    ["眼白色調／鮮豔程度", `${formatFeature(sclera?.hue, 0)}° / ${formatFeature(sclera?.saturation)}`],
+    ["眼白亮度／顏色", `${formatFeature(sclera?.labL)} / ${formatFeature(sclera?.labA)} / ${formatFeature(sclera?.labB)}`],
+    ["虹膜亮度／顏色", `${formatFeature(irisRim?.labL)} / ${formatFeature(irisRim?.labA)} / ${formatFeature(irisRim?.labB)}`],
+    ["瞳孔亮度", formatFeature(pupil?.labL)]
   ].map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join("");
 }
 
 function updateEyeFeatures(features) {
   currentEyeFeatures = features;
   const { sclera, irisRim, pupil } = features || {};
-  elements.featureScleraStatus.textContent = sclera ? "已量測" : "未評估";
-  elements.featureRednessStatus.textContent = sclera ? "已量測" : "未評估";
-  elements.featurePupilStatus.textContent = pupil ? "已量測" : "未評估";
-  elements.featureIrisRimStatus.textContent = irisRim ? "已量測" : "未評估";
+  elements.featureScleraStatus.textContent = sclera ? "已量到" : "尚無結果";
+  elements.featureRednessStatus.textContent = sclera ? "已量到" : "尚無結果";
+  elements.featurePupilStatus.textContent = pupil ? "已量到" : "尚無結果";
+  elements.featureIrisRimStatus.textContent = irisRim ? "已量到" : "尚無結果";
   if (!features) {
-    elements.reportSummary.textContent = "未能可靠定位眼部 ROI；無法計算區域特徵，疾病項目維持未判讀。";
-    elements.featureSclera.textContent = "無法定位／取樣眼白 ROI；未作疾病判讀。";
-    elements.featureRedness.textContent = "無法定位／取樣眼表 ROI；未作疾病判讀。";
-    elements.featurePupil.textContent = "無法定位／取樣瞳孔中心 ROI；未作疾病判讀。";
-    elements.featureIrisRim.textContent = "無法定位／取樣虹膜周邊 ROI；未作疾病判讀。";
-    elements.eyeRoiMetrics.innerHTML = `<p>未取得可量測的眼部區域。疾病項目維持未判讀。</p>`;
+    elements.reportSummary.textContent = "照片裡沒有找到清楚的眼睛，請試著重新拍照。";
+    elements.featureSclera.textContent = "照片裡沒有找到清楚的眼白。";
+    elements.featureRedness.textContent = "照片裡沒有找到清楚的眼睛。";
+    elements.featurePupil.textContent = "照片裡沒有找到清楚的瞳孔。";
+    elements.featureIrisRim.textContent = "照片裡沒有找到清楚的虹膜。";
+    elements.eyeRoiMetrics.innerHTML = `<p>照片裡沒有找到清楚的眼部畫面。</p>`;
     updateReportRiskLevel(currentMetrics, null);
     return;
   }
   const measuredRegions = [sclera, irisRim, pupil].filter(Boolean).length;
   elements.reportSummary.textContent = measuredRegions
-    ? `已取得 ${measuredRegions} 類眼部 ROI 的影像特徵；數值受光線、曝光與相機影響，並非疾病判讀。`
-    : "眼部 ROI 取樣不足；疾病項目維持未判讀。";
+    ? `已量到 ${measuredRegions} 個眼部位置的顏色；燈光和相機會影響結果，不能用來判斷疾病。`
+    : "照片裡的眼部畫面不夠清楚，請試著重新拍照。";
   elements.featureSclera.textContent = sclera
-    ? `眼白 ROI Lab b* ${formatFeature(sclera.labB)}；${sclera.count} 個取樣點，非黃疸判讀。`
-    : "眼白 ROI 取樣不足；未作疾病判讀。";
+    ? `眼白顏色數值：${formatFeature(sclera.labB)}；不代表疾病判斷。`
+    : "照片裡沒有找到清楚的眼白。";
   elements.featureRedness.textContent = sclera
-    ? `眼白 ROI R/G ${formatFeature(sclera.redGreenRatio, 2)}；非結膜炎判讀。`
-    : "眼白 ROI 取樣不足；未作疾病判讀。";
+    ? `眼部顏色數值：${formatFeature(sclera.redGreenRatio, 2)}；不代表疾病判斷。`
+    : "照片裡沒有找到清楚的眼睛。";
   elements.featurePupil.textContent = pupil
-    ? `中心 ROI Lab L* ${formatFeature(pupil.labL)}；受反光及曝光影響，非白內障判讀。`
-    : "瞳孔中心 ROI 取樣不足；未作疾病判讀。";
+    ? `瞳孔亮度數值：${formatFeature(pupil.labL)}；會受燈光影響。`
+    : "照片裡沒有找到清楚的瞳孔。";
   elements.featureIrisRim.textContent = irisRim
-    ? `虹膜周邊 Lab L* ${formatFeature(irisRim.labL)}、b* ${formatFeature(irisRim.labB)}；非角膜老年環判讀。`
-    : "虹膜周邊 ROI 取樣不足；未作疾病判讀。";
+    ? `虹膜顏色數值：${formatFeature(irisRim.labL)}、${formatFeature(irisRim.labB)}。`
+    : "照片裡沒有找到清楚的虹膜。";
   elements.eyeRoiMetrics.innerHTML = eyeFeatureMetricsMarkup(features);
   updateReportRiskLevel(currentMetrics, features);
 }
@@ -1018,18 +1018,18 @@ async function selectImage(file) {
         try {
           eyeFeatures = await analyzeEyeRegions(analysisImage, eyes);
           if (selectionId !== imageSelectionId) return;
-          reportImageStatus = "已定位雙眼並完成 ROI 特徵取樣，顯示放大眼部影像。";
+          reportImageStatus = "已找到雙眼，放大顯示照片。";
         } catch (error) {
           if (selectionId !== imageSelectionId) return;
-          reportImageStatus = `雙眼已定位，但 ROI 特徵取樣失敗：${error.message}`;
+          reportImageStatus = `已找到雙眼，但無法量測照片：${error.message}`;
         }
         reportPreviewUrl = await createEyeFocusedPreview(analysisImage, eyes);
       } else {
-        reportImageStatus = `未偵測到雙眼，以下顯示${calibratedImage.calibration.found ? "貼紙白平衡校正後的" : "原始"}影像。`;
+        reportImageStatus = `沒有找到雙眼，以下顯示${calibratedImage.calibration.found ? "簡單調整過顏色的" : "原來的"}照片。`;
       }
     } catch (error) {
       if (selectionId !== imageSelectionId) return;
-      reportImageStatus = `無法定位雙眼，以下顯示${calibratedImage.calibration.found ? "貼紙白平衡校正後的" : "原始"}影像：${error.message}`;
+      reportImageStatus = `找不到雙眼，以下顯示${calibratedImage.calibration.found ? "簡單調整過顏色的" : "原來的"}照片：${error.message}`;
     }
     if (selectionId !== imageSelectionId) {
       if (reportPreviewUrl) URL.revokeObjectURL(reportPreviewUrl);
@@ -1050,8 +1050,8 @@ async function selectImage(file) {
     currentCalibration = calibratedImage.calibration;
     updateEyeFeatures(eyeFeatures);
     elements.stickerStatus.textContent = calibratedImage.calibration.found
-      ? "已偵測 RGBW 貼紙，已用白色色塊估算白平衡；這是簡易影像校正，非色彩或醫療校準。"
-      : "未可靠偵測 RGBW 貼紙；已繼續使用未校正原圖分析。請確認貼紙清晰、完整入鏡且無反光。";
+      ? "找到色卡了。照片顏色已做簡單調整，但結果仍會受燈光和相機影響。"
+      : "沒有找到色卡，先用原照片繼續。請確認色卡清楚入鏡，沒有反光。";
     elements.imagePreview.src = currentImage.url;
     elements.imagePreviewWrap.hidden = false;
     elements.uploadZone.hidden = true;
@@ -1062,7 +1062,7 @@ async function selectImage(file) {
     elements.metricL.textContent = metrics.luminance;
     elements.saveRecord.disabled = false;
     elements.reportImage.src = currentReportImageUrl || currentImage.url;
-    elements.reportImageStatus.textContent = `${calibratedImage.calibration.found ? "已估算 RGBW 貼紙白平衡。" : "未偵測到貼紙，使用原始色彩。"} ${reportImageStatus}`;
+    elements.reportImageStatus.textContent = `${calibratedImage.calibration.found ? "已找到色卡並簡單調整照片顏色。" : "沒有找到色卡，使用原照片。"} ${reportImageStatus}`;
     elements.reportMetrics.innerHTML = metricMarkup(metrics);
     updateReportRiskLevel(metrics, eyeFeatures);
     elements.report.hidden = false;
@@ -1213,8 +1213,8 @@ function positionEyeGuide(guide, bounds) {
 
 function updateEyeTracking(result) {
   eyesDetected = Boolean(result.detected);
-  elements.faceStatus.textContent = result.facePresent ? "OK" : "等待";
-  elements.eyeStatus.textContent = eyesDetected ? "OK" : "等待";
+  elements.faceStatus.textContent = result.facePresent ? "找到" : "請對準";
+  elements.eyeStatus.textContent = eyesDetected ? "找到" : "請對準";
   elements.faceStatus.classList.toggle("ready", Boolean(result.facePresent));
   elements.eyeStatus.classList.toggle("ready", eyesDetected);
 
@@ -1224,15 +1224,15 @@ function updateEyeTracking(result) {
     );
     positionEyeGuide(elements.eyeGuideLeft, orderedEyes[0]);
     positionEyeGuide(elements.eyeGuideRight, orderedEyes[1]);
-    elements.eyeTrackingStatus.textContent = "已偵測到雙眼，可以拍攝。";
+    elements.eyeTrackingStatus.textContent = "雙眼已對準，可以拍照。";
   } else {
     [elements.eyeGuideLeft, elements.eyeGuideRight].forEach((guide) => {
       guide.hidden = true;
       guide.classList.remove("detected");
     });
     elements.eyeTrackingStatus.textContent = result.facePresent
-      ? "已偵測到臉部，請正視鏡頭並讓雙眼清晰可見。"
-      : "尚未偵測到臉部，請將臉部完整對準鏡頭。";
+      ? "請看鏡頭，讓雙眼都出現在畫面裡。"
+      : "請把臉和雙眼對準鏡頭。";
   }
   elements.takePhoto.disabled = !eyesDetected;
 }
@@ -1255,8 +1255,8 @@ function trackEyes() {
       eyeTrackerWorker.postMessage({ type: "frame", bitmap, timestamp: performance.now() }, [bitmap]);
     }).catch((error) => {
       stopCamera();
-      elements.cameraError.textContent = `無法讀取相機影格：${error.message || "請重新啟動相機。"}`;
-      elements.eyeTrackingStatus.textContent = "無法分析相機影格";
+      elements.cameraError.textContent = "相機畫面讀取失敗，請重新開啟相機。";
+      elements.eyeTrackingStatus.textContent = "無法查看相機畫面";
     });
   }
   cameraFrameRequest = requestAnimationFrame(trackEyes);
@@ -1264,24 +1264,24 @@ function trackEyes() {
 
 function cameraErrorMessage(error) {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-    return "此瀏覽器無法存取相機。請使用 localhost 或 HTTPS 開啟網站，並確認瀏覽器支援相機。";
+    return "目前無法使用相機。請用網站網址開啟；也可以改選一張照片。";
   }
   if (error?.name === "NotAllowedError" || error?.name === "PermissionDeniedError") {
-    return "相機權限遭拒。請在瀏覽器網站設定中允許相機存取後再試一次。";
+    return "你還沒有允許使用相機。請到瀏覽器設定允許，或改選照片。";
   }
   if (error?.name === "NotFoundError" || error?.name === "DevicesNotFoundError") {
-    return "找不到可用的相機，請連接或啟用相機後再試。";
+    return "找不到相機。請檢查相機是否已連接，或改選照片。";
   }
   if (error?.name === "NotReadableError" || error?.name === "TrackStartError") {
-    return "相機目前無法使用。請關閉其他使用相機的應用程式後再試。";
+    return "相機正在被其他程式使用。請關閉其他程式後再試，或改選照片。";
   }
-  return `無法啟動相機：${error?.message || "請確認相機可用並重新嘗試。"}`;
+  return "相機沒有開啟。請再試一次，或改選照片。";
 }
 
 async function openCamera() {
   if (!ensureTriageAllowsCapture()) return;
   elements.cameraError.textContent = "";
-  elements.eyeTrackingStatus.textContent = "正在載入眼部追蹤模型…";
+  elements.eyeTrackingStatus.textContent = "正在準備相機…";
   elements.takePhoto.disabled = true;
   elements.cameraDialog.showModal();
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
@@ -1295,7 +1295,7 @@ async function openCamera() {
   try {
     await createEyeTrackerWorker();
     if (!elements.cameraDialog.open || requestId !== cameraRequestId) return;
-    elements.eyeTrackingStatus.textContent = "請允許相機權限…";
+    elements.eyeTrackingStatus.textContent = "請允許使用相機。";
     stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: { facingMode: { ideal: "user" }, width: { ideal: 1280 }, height: { ideal: 960 } }
@@ -1309,7 +1309,7 @@ async function openCamera() {
     await elements.cameraVideo.play();
     elements.cameraView.style.aspectRatio = `${elements.cameraVideo.videoWidth} / ${elements.cameraVideo.videoHeight}`;
     elements.cameraPlaceholder.hidden = true;
-    elements.eyeTrackingStatus.textContent = "請將雙眼完整對準鏡頭…";
+    elements.eyeTrackingStatus.textContent = "請把雙眼放進畫面裡。";
     lastCameraFrameAt = 0;
     lastVideoTime = -1;
     cameraFrameRequest = requestAnimationFrame(trackEyes);
@@ -1322,20 +1322,20 @@ async function openCamera() {
         error?.name === "NotReadableError" || error?.name === "TrackStartError") {
       elements.cameraError.textContent = cameraErrorMessage(error);
     } else {
-      elements.cameraError.textContent = `無法啟動眼部追蹤：${error.message || "請檢查網路連線並重試。"}`;
+      elements.cameraError.textContent = "相機沒有開啟。請檢查網路後再試，或改選照片。";
     }
-    elements.eyeTrackingStatus.textContent = "無法啟動眼部追蹤";
+    elements.eyeTrackingStatus.textContent = "相機無法使用";
   }
 }
 
 function takePhoto() {
   const video = elements.cameraVideo;
   if (!eyesDetected) {
-    elements.cameraError.textContent = "偵測到雙眼後才能拍攝，請將雙眼完整對準鏡頭。";
+    elements.cameraError.textContent = "請先把雙眼都放進畫面裡，再拍照。";
     return;
   }
   if (!cameraStream || !video.videoWidth || !video.videoHeight) {
-    elements.cameraError.textContent = "相機畫面尚未準備好，請稍候再拍攝。";
+    elements.cameraError.textContent = "相機還在準備，請稍等一下。";
     return;
   }
   const canvas = document.createElement("canvas");
@@ -1343,7 +1343,7 @@ function takePhoto() {
   canvas.height = video.videoHeight;
   const context = canvas.getContext("2d");
   if (!context) {
-    elements.cameraError.textContent = "瀏覽器無法擷取相機畫面，請改用選擇照片。";
+    elements.cameraError.textContent = "無法拍照，請改選一張照片。";
     return;
   }
   context.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -1388,7 +1388,7 @@ async function saveRecord() {
   const user = activeUser();
   if (!user) {
     openAuth("login");
-    elements.authIntro.textContent = "登入或建立本機帳號後，才能保存這筆影像紀錄。";
+    elements.authIntro.textContent = "登入或建立帳號後，才能保存這筆照片紀錄。";
     return;
   }
   try {
@@ -1432,14 +1432,14 @@ function escapeHtml(value) {
 async function renderHistory() {
   const user = activeUser();
   if (!user) {
-    elements.historyContent.innerHTML = `<div class="history-empty"><span class="empty-art" aria-hidden="true"><i></i><i></i><i></i></span><strong>登入以查看你的歷史紀錄</strong><p>儲存的影像與量測會留在目前瀏覽器。</p><button class="text-link" id="history-login-inline" type="button">登入或建立本機帳號 ↗</button></div>`;
+    elements.historyContent.innerHTML = `<div class="history-empty"><span class="empty-art" aria-hidden="true"><i></i><i></i><i></i></span><strong>登入後查看已保存的紀錄</strong><p>照片和結果只保存在這台裝置。</p><button class="text-link" id="history-login-inline" type="button">登入或建立帳號 →</button></div>`;
     document.getElementById("history-login-inline").addEventListener("click", () => openAuth());
     return;
   }
   const records = await storeRequest("records", "readonly", (store) => store.index("ownerEmail").getAll(user.email));
   records.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   if (!records.length) {
-    elements.historyContent.innerHTML = `<div class="history-empty"><span class="empty-art" aria-hidden="true"><i></i><i></i><i></i></span><strong>還沒有保存的影像紀錄</strong><p>選擇影像並按下「儲存到歷史紀錄」即可開始整理。</p><a class="text-link" href="#screening">建立第一筆紀錄 ↗</a></div>`;
+    elements.historyContent.innerHTML = `<div class="history-empty"><span class="empty-art" aria-hidden="true"><i></i><i></i><i></i></span><strong>還沒有保存照片</strong><p>先拍照或選照片，再按「保存這筆紀錄」。</p><a class="text-link" href="#triage">開始拍照 →</a></div>`;
     return;
   }
   elements.historyContent.innerHTML = `<div class="history-grid">${records.map((record) => `
@@ -1472,8 +1472,8 @@ async function openRecord(id) {
     <img class="detail-image" src="${imageUrl}" alt="${escapeHtml(record.fileName)}">
     <div class="detail-meta"><span>${escapeHtml(formatDate(record.createdAt))}</span><span>${escapeHtml(record.fileName)}</span></div>
     <div class="detail-measurements">${metricMarkup(record.metrics)}</div>
-    <section class="detail-eye-features"><h3>眼部 ROI 特徵</h3><div class="report-metrics eye-roi-metrics">${eyeFeatureMetricsMarkup(record.eyeFeatures)}</div></section>
-    <p class="detail-warning">${record.calibration?.found ? "影像以 RGBW 貼紙白色區域估算白平衡，非完整色彩校準。" : "未使用貼紙白平衡校正，顯示原始影像。"} 全圖及眼部 ROI 數值僅供影像描述，不是疾病偵測或醫療建議。紀錄留存在本機瀏覽器。</p>`;
+    <section class="detail-eye-features"><h3>眼睛周圍的顏色和亮度</h3><div class="report-metrics eye-roi-metrics">${eyeFeatureMetricsMarkup(record.eyeFeatures)}</div></section>
+    <p class="detail-warning">${record.calibration?.found ? "已用色卡做簡單的照片顏色調整。" : "沒有使用色卡調整，顯示原照片。"} 這些數字不能判斷疾病。照片和紀錄只保存在這台裝置。</p>`;
   elements.detailDialog.showModal();
   elements.detailDialog.addEventListener("close", () => URL.revokeObjectURL(imageUrl), { once: true });
 }
@@ -1677,19 +1677,19 @@ function datasetResultMarkup({ files, classes, foundClassCount, metadataSummary,
     return `${escapeHtml(modality)}：${breakdown || "無可讀尺寸"}`;
   }).join("；");
   const findings = [
-    { title: "資料夾架構", detail: foundClassCount ? `找到 ${foundClassCount} 個疾病資料夾；${classes.filter((item) => item.imageCount).length} 個含有影像。` : "沒有找到疾病/Images/ 或疾病/Labels/ 目錄。", status: foundClassCount ? "檢查完成" : "需整理", warning: !foundClassCount },
-    { title: "疾病標籤", detail: `${labeledCount}/${imageCount} 張影像有同名 Labels/ 檔案或 metadata.csv 標籤。`, status: labeledCount === imageCount && imageCount ? "完整" : "有缺漏", warning: labeledCount !== imageCount || !imageCount },
-    { title: "色彩通道", detail: `${issues.rgb} 張 RGB、${issues.gray} 張灰階、${issues.other} 張其他/未知模式。JPEG 的 3 通道不保證原始編碼即為 RGB。`, status: issues.gray || issues.other || unsupported || inspectionErrors ? "請確認" : "已檢查", warning: issues.gray > 0 || issues.other > 0 || unsupported > 0 || inspectionErrors > 0 },
-    { title: "影像尺寸", detail: !imageCount ? "尚無可檢查的影像。" : consistentDimensions ? (metadataSummary ? "各影像類型內尺寸一致。" : "所有成功讀取的影像尺寸一致。") : `${inconsistentDimensionGroups.length || dimensions.size} 組影像尺寸不一致；請依影像類型檢查。`, status: consistentDimensions && imageCount ? "一致" : "有差異", warning: !consistentDimensions || !imageCount },
-    { title: "完全重複檔案", detail: duplicates ? `SHA-256 找到 ${duplicates} 張可逐位元組確認的重複影像。` : "未發現可逐位元組確認的重複影像。", status: duplicates ? "有重複" : "未發現", warning: duplicates > 0 },
-    { title: "病人與影像類型", detail: metadataSummary ? `${repeatPatients} 位病人有多張影像；${modalitySummary || "metadata.csv 未提供 modality 值。"}${metadataMissingRows ? `；${metadataMissingRows} 張影像缺少中繼資料列` : ""}${metadataMissingPatients ? `；${metadataMissingPatients} 張缺少 patient_id` : ""}${metadataMissingModalities ? `；${metadataMissingModalities} 張缺少 modality` : ""}` : "缺少合規的 Metadata/metadata.csv，無法核對病人重複影像或影像類型。", status: metadataSummary ? "依中繼資料檢查" : "無法檢查", warning: !metadataSummary || repeatPatients > 0 || metadataMissingRows > 0 || metadataMissingPatients > 0 || metadataMissingModalities > 0 },
-    { title: "影像格式與可讀性", detail: `JPEG ${formatCounts.JPEG}、PNG ${formatCounts.PNG}、TIFF ${formatCounts.TIFF} 張；${inspectionErrors} 張影像無法讀取尺寸/色彩資訊；${unsupported} 個 Images/ 中的檔案格式不支援檢查。`, status: inspectionErrors || unsupported ? "需確認" : "正常", warning: inspectionErrors > 0 || unsupported > 0 }
+    { title: "照片資料夾", detail: foundClassCount ? `找到 ${foundClassCount} 個分類資料夾，其中 ${classes.filter((item) => item.imageCount).length} 個有照片。` : "找不到照片資料夾。請確認裡面有 Images 和 Labels 資料夾。", status: foundClassCount ? "已檢查" : "需整理", warning: !foundClassCount },
+    { title: "照片說明檔", detail: `${imageCount} 張照片中，有 ${labeledCount} 張找到相同名稱的說明檔或標籤。`, status: labeledCount === imageCount && imageCount ? "齊全" : "有缺少", warning: labeledCount !== imageCount || !imageCount },
+    { title: "照片顏色", detail: `${issues.rgb} 張彩色、${issues.gray} 張黑白、${issues.other} 張其他或看不出顏色。`, status: issues.gray || issues.other || unsupported || inspectionErrors ? "請查看" : "已檢查", warning: issues.gray > 0 || issues.other > 0 || unsupported > 0 || inspectionErrors > 0 },
+    { title: "照片大小", detail: !imageCount ? "還沒有可檢查的照片。" : consistentDimensions ? "照片大小一致。" : `${inconsistentDimensionGroups.length || dimensions.size} 種照片大小不同，請確認是否符合需要。`, status: consistentDimensions && imageCount ? "一致" : "有差異", warning: !consistentDimensions || !imageCount },
+    { title: "相同照片", detail: duplicates ? `找到 ${duplicates} 張內容完全相同的照片。` : "沒有找到內容完全相同的照片。", status: duplicates ? "有重複" : "沒有重複", warning: duplicates > 0 },
+    { title: "同一人與照片類型", detail: metadataSummary ? `${repeatPatients} 人有多張照片；${modalitySummary || "說明檔沒有照片類型資料。"}${metadataMissingRows ? `；${metadataMissingRows} 張照片沒有說明` : ""}${metadataMissingPatients ? `；${metadataMissingPatients} 張沒有填寫姓名代碼` : ""}${metadataMissingModalities ? `；${metadataMissingModalities} 張沒有填寫照片類型` : ""}` : "沒有可用的照片說明檔，無法檢查同一人的照片或照片類型。", status: metadataSummary ? "已檢查" : "無法檢查", warning: !metadataSummary || repeatPatients > 0 || metadataMissingRows > 0 || metadataMissingPatients > 0 || metadataMissingModalities > 0 },
+    { title: "照片格式", detail: `JPEG ${formatCounts.JPEG} 張、PNG ${formatCounts.PNG} 張、TIFF ${formatCounts.TIFF} 張；${inspectionErrors} 張無法讀取；${unsupported} 個檔案格式不支援。`, status: inspectionErrors || unsupported ? "請查看" : "正常", warning: inspectionErrors > 0 || unsupported > 0 }
   ];
-  const classRows = classes.map((item) => `<li><strong>${escapeHtml(item.name)}</strong><span>Images：${item.imageCount} · Labels：${item.labelCount}${item.hasImagesFolder ? "" : " · 缺少 Images/"}${item.hasLabelsFolder ? "" : " · 缺少 Labels/"}</span></li>`).join("");
+  const classRows = classes.map((item) => `<li><strong>${escapeHtml(item.name)}</strong><span>照片：${item.imageCount} 張 · 說明檔：${item.labelCount} 個${item.hasImagesFolder ? "" : " · 缺少照片資料夾"}${item.hasLabelsFolder ? "" : " · 缺少說明資料夾"}</span></li>`).join("");
   return `<div class="dataset-summary-grid">${findings.map((item) => `<article class="dataset-check ${item.warning ? "warning" : "ready"}"><div><h3>${item.title}</h3><span class="dataset-check-status">${item.status}</span></div><p>${item.detail}</p></article>`).join("")}</div>
-    ${classRows ? `<section class="dataset-class-list"><h3>疾病資料夾</h3><ul>${classRows}</ul></section>` : ""}
-    ${dimensions.size > 1 ? `<p class="dataset-note">尺寸分布：${dimensionDetails || `${escapeHtml(commonDimensions || "未知")}`}</p>` : ""}
-    <p class="dataset-note">支援檢查 JPEG、PNG 與標準 TIFF；BigTIFF 或不支援的格式會列為無法讀取。完全相同的病人影像以中繼資料中的 patient_id 比對；不同但相似的影像不會自動視為重複。</p>`;
+    ${classRows ? `<section class="dataset-class-list"><h3>各分類的照片</h3><ul>${classRows}</ul></section>` : ""}
+    ${dimensions.size > 1 ? `<p class="dataset-note">照片大小：${dimensionDetails || `${escapeHtml(commonDimensions || "未知")}`}</p>` : ""}
+    <p class="dataset-note">可檢查 JPEG、PNG 和一般 TIFF。完全相同的照片會列為重複；看起來相似但內容不同的照片不會列為重複。</p>`;
 }
 
 async function validateDataset(fileList) {
@@ -1863,7 +1863,7 @@ async function validateDataset(fileList) {
     metadataMissingModalities
   }) + (results.length ? `<ul class="dataset-warnings">${results.map((result) => `<li>${escapeHtml(result)}</li>`).join("")}</ul>` : "");
   elements.datasetResults.hidden = false;
-  elements.datasetStatus.textContent = `檢查完成：${images.length} 張影像、${labels.length} 個標籤檔。資料只在此瀏覽器處理。`;
+  elements.datasetStatus.textContent = `檢查完成：${images.length} 張照片、${labels.length} 個說明檔。檔案只在這台裝置檢查。`;
   elements.datasetExport.hidden = datasetExportRows.length === 0;
 }
 
@@ -2028,13 +2028,13 @@ function setupTabbedPages() {
     const storedConsent = localStorage.getItem(FUTURE_DATABASE_CONSENT_KEY);
     if (storedConsent === "yes" || storedConsent === "no") savedDatabaseConsent = storedConsent;
   } catch {
-    elements.termsMessage.textContent = "瀏覽器未允許儲存條款狀態；同意後本次瀏覽期間仍可使用網站。";
+    elements.termsMessage.textContent = "這台裝置目前無法記住你的選擇；關閉網站後可能需要再確認。";
   }
   document.querySelector(`input[name="future-database-consent"][value="${savedDatabaseConsent}"]`).checked = true;
   if (termsAccepted) {
     elements.termsAccept.checked = true;
     elements.termsContinue.disabled = false;
-    elements.termsContinue.textContent = "儲存選擇並返回首頁";
+    elements.termsContinue.textContent = "保存選擇並回到首頁";
   }
 
   function showPage(page) {
@@ -2070,10 +2070,10 @@ function setupTabbedPages() {
       localStorage.setItem(TERMS_ACCEPTED_KEY, TERMS_VERSION);
       localStorage.setItem(FUTURE_DATABASE_CONSENT_KEY, consent);
       elements.termsMessage.textContent = consent === "yes"
-        ? "已記錄你的意願。中央資料庫尚未啟用，目前不會上傳任何資料；功能上線時會再次說明並徵求確認。"
-        : "已記錄你的選擇。你仍可使用本機影像歷史與校色貼紙參考；目前不會上傳任何資料。";
+        ? "已記下你的意願。現在不會上傳照片；未來有相關功能時會再詢問你。"
+        : "已記下你的選擇。照片只會保存在這台裝置，不會上傳。";
     } catch {
-      elements.termsMessage.textContent = "本次同意有效，但瀏覽器無法保存偏好；下次造訪可能需要重新確認。";
+      elements.termsMessage.textContent = "這次可以繼續使用，但這台裝置記不住你的選擇；下次可能要再確認。";
     }
     if (window.location.hash === "#top") showPage("top");
     else window.location.hash = "top";

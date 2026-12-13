@@ -15,7 +15,7 @@
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 85px; }
-body { margin: 0; color: var(--ink); background: var(--paper); font-size: 15px; line-height: 1.7; }
+body { zoom: 1.5; margin: 0; color: var(--ink); background: var(--paper); font-size: 15px; line-height: 1.7; }
 main > section { background-color: var(--paper); }
 button, input { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }

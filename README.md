@@ -12,6 +12,8 @@ This is a static site with no build step. The root `render.yaml` configures a Re
 
 The site does not use a server-side database: accounts, images, and history remain in each visitor's browser and are not shared across devices.
 
+The whole interface is displayed at 150% of its original size for easier reading and operation. The homepage gives first-time visitors a simple three-step guide: answer three questions, take or choose a photo, then review and save the record.
+
 On first use, visitors must accept the terms and photo-use responsibilities. Participation in a future shared-database comparison is a separate, optional preference; recording interest does not upload data. No central database or upload feature is currently implemented. If one is added, users must receive updated details about the data, purpose, retention, withdrawal, and deletion process and confirm consent again. Users who decline can continue using local history and the RGBW sticker reference.
 
 ## Local dataset preparation
