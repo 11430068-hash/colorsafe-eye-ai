@@ -28,7 +28,7 @@ Before image input, pre-screening asks whether the user had an eye injury or eye
 
 The color-calibration section includes a front/back sticker diagram, placement and removal guidance, and opens the live eye-tracking camera directly. Follow the sticker manufacturer's skin-use instructions; do not place a sticker on the eyelid or eye surface.
 
-The health notice includes a Google Maps shortcut for nearby ophthalmology care. When clicked, the browser requests the visitor's location and opens directions with that location as the origin; if location access is unavailable or denied, it opens a nearby-clinic search instead. Location is only used to construct the Maps URL and is not stored by this site.
+The dataset-check section includes a Google Maps shortcut for nearby ophthalmology care. It opens a nearby-clinic search immediately, then switches to directions with the visitor's location as the origin when location access is available. If location access is unavailable or denied, the search remains open. If the browser blocks a new tab, Maps opens in the current tab. Location is only used to construct the Maps URL and is not stored by this site.
 
 ## Local data and privacy
 

@@ -138,29 +138,35 @@ function showToast(message) {
 }
 
 function openNearbyEyeClinicMap() {
-  const mapWindow = window.open("about:blank", "_blank");
+  const searchUrl = new URL("https://www.google.com/maps/search/");
+  searchUrl.searchParams.set("api", "1");
+  searchUrl.searchParams.set("query", "附近眼科診所");
+  searchUrl.searchParams.set("hl", "zh-TW");
+  const mapWindow = window.open(searchUrl.href, "_blank");
   if (!mapWindow) {
-    showToast("請允許此網站開啟新分頁，才能前往 Google 地圖。");
+    window.location.assign(searchUrl.href);
     return;
   }
   mapWindow.opener = null;
-  mapWindow.document.title = "正在開啟 Google 地圖…";
-  mapWindow.document.body.textContent = "正在取得目前位置，以搜尋附近眼科診所路線…";
-  const searchUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("附近眼科診所");
   if (!navigator.geolocation) {
-    mapWindow.location.replace(searchUrl);
     showToast("瀏覽器不支援定位，已改為開啟附近眼科診所搜尋。");
     return;
   }
   navigator.geolocation.getCurrentPosition(
     ({ coords }) => {
       const origin = `${coords.latitude},${coords.longitude}`;
-      const directionsUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent("眼科診所")}`;
-      mapWindow.location.replace(directionsUrl);
+      const directionsUrl = new URL("https://www.google.com/maps/dir/");
+      directionsUrl.searchParams.set("api", "1");
+      directionsUrl.searchParams.set("origin", origin);
+      directionsUrl.searchParams.set("destination", "眼科診所");
+      directionsUrl.searchParams.set("hl", "zh-TW");
+      mapWindow.location.replace(directionsUrl.href);
     },
-    () => {
-      mapWindow.location.replace(searchUrl);
-      showToast("無法取得目前位置，已開啟附近眼科診所搜尋；請確認地圖中的起點。");
+    (error) => {
+      const message = error.code === error.PERMISSION_DENIED
+        ? "未允許定位，已開啟附近眼科診所搜尋。"
+        : "無法取得目前位置，已開啟附近眼科診所搜尋。";
+      showToast(message);
     },
     { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
   );
